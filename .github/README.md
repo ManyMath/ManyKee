@@ -13,8 +13,10 @@ GitHub serving as a mirror only.
 
 ## ManyUI dependency
 
-The canonical app depends on ManyUI through git dependencies on its public
-mirror (https://github.com/ManyMath/ManyUI.git), pinned to a full commit SHA in
-the root `pubspec.yaml` and `apps/ManyKee/pubspec.yaml`. `flutter pub get`
-fetches it, so the workflows need no extra checkout or token. When ManyUI
-moves, update every `ref:` in the same commit so the pins cannot drift apart.
+The canonical app depends on ManyUI through git dependencies, pinned to a full
+commit SHA in the root `pubspec.yaml` and `apps/ManyKee/pubspec.yaml`. ManyUI is
+not published yet, so for now it comes from the ManyMath Gitea
+(ssh://git@ssh.manymath.com:2222/sneurlax/manyui.git). `flutter pub get`
+fetches it over SSH, so a build, and each workflow, needs an SSH key with read
+access to that repository. When ManyUI moves, update every `ref:` in the same
+commit so the pins cannot drift apart.

@@ -16,7 +16,8 @@ workspace:
   - apps/ManyKee
 
 # The ManyKee app (apps/ManyKee) builds on the manyui library, pinned to a
-# commit of its public git mirror. manyui is not yet published, so the hosted
+# commit of the ManyMath Gitea, where ManyUI lives for now (pub fetches it over
+# SSH). manyui is not yet published, so the hosted
 # `manyui` constraint declared by manyui_hooks and manyui_riverpod is
 # overridden to the same pinned revision. Bump every `ref:` here and in
 # apps/ManyKee/pubspec.yaml together.
@@ -35,6 +36,6 @@ workspace:
 dependency_overrides:
   manyui:
     git:
-      url: https://github.com/ManyMath/ManyUI.git
-      ref: d5b8881a8a582ef0f6f5989addd6ab1fd4ef144c
+      url: ssh://git@ssh.manymath.com:2222/sneurlax/manyui.git
+      ref: e06d1d5258fb03cbded11cf652214791bf4aee2d
       path: manyui
