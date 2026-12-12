@@ -122,7 +122,7 @@ class _UnlockForm extends HookConsumerWidget {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: const <String>['kdbx'],
-        dialogTitle: 'Choose KDBX File',
+        dialogTitle: 'Choose a database',
         withData: kIsWeb,
       );
       if (result != null && result.files.isNotEmpty) {
@@ -143,7 +143,7 @@ class _UnlockForm extends HookConsumerWidget {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: const <String>['key', 'keyx', 'xml'],
-        dialogTitle: 'Choose Key File',
+        dialogTitle: 'Choose a key file',
         withData: kIsWeb,
       );
       if (result != null && result.files.isNotEmpty) {
@@ -182,7 +182,7 @@ class _UnlockForm extends HookConsumerWidget {
       final String? selectedPath;
       try {
         selectedPath = await FilePicker.platform.saveFile(
-          dialogTitle: 'Create KDBX File',
+          dialogTitle: 'Create a database',
           fileName: 'NewDatabase.kdbx',
           type: FileType.custom,
           allowedExtensions: const <String>['kdbx'],
@@ -190,7 +190,7 @@ class _UnlockForm extends HookConsumerWidget {
       } catch (e) {
         vault.setErrorWithDetail(
           'CREATE_DATABASE_FAILED',
-          'Could not create the database. Please try again.',
+          'Could not create the database. Try again.',
           detail: truncateErrorDetail(e.toString()),
         );
         return;
@@ -214,7 +214,7 @@ class _UnlockForm extends HookConsumerWidget {
       } catch (e) {
         vault.setErrorWithDetail(
           'CREATE_DATABASE_FAILED',
-          'Could not create the database. Please try again.',
+          'Could not create the database. Try again.',
           detail: truncateErrorDetail(e.toString()),
         );
       }
@@ -240,7 +240,7 @@ class _UnlockForm extends HookConsumerWidget {
       children: <Widget>[
         const MSectionHeader(
           title: 'Unlock a database',
-          description: 'Open a KeePass (.kdbx) file to get started.',
+          description: 'Open a KeePass (.kdbx) file.',
         ),
         const SizedBox(height: 16),
         if (vault.supportsDatabaseCreation)
@@ -326,7 +326,6 @@ class _UnlockForm extends HookConsumerWidget {
           child: MSecretField(
             focusNode: passwordFocus,
             controller: passwordController,
-            placeholder: 'Password',
             semanticLabel: 'Master password',
             enabled: !busy,
             onSubmitted: (_) => unlock(),
@@ -406,7 +405,6 @@ class _CreateDatabaseDialogContent extends HookWidget {
             spacing: 4,
             child: MSecretField(
               focusNode: passwordFocus,
-              placeholder: 'Password',
               semanticLabel: 'New database master password',
               autofocus: true,
               onChanged: (value) => password.value = value,
@@ -421,7 +419,6 @@ class _CreateDatabaseDialogContent extends HookWidget {
             errorText: mismatch ? 'Passwords do not match.' : null,
             child: MSecretField(
               focusNode: confirmFocus,
-              placeholder: 'Password',
               semanticLabel: 'Confirm new database master password',
               error: mismatch,
               onChanged: (value) => confirm.value = value,
@@ -478,21 +475,7 @@ class _ReUnlockForm extends HookConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        MSectionHeader(
-          title: 'Vault locked',
-          description: _filenameForPath(filePath),
-        ),
-        const SizedBox(height: 12),
-        MInsetPanel(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            children: <Widget>[
-              const MIcon(MIconData.lock, size: 16),
-              const SizedBox(width: 8),
-              Expanded(child: Text(filePath, overflow: TextOverflow.ellipsis)),
-            ],
-          ),
-        ),
+        MSectionHeader(title: 'Vault locked', description: filePath),
         const SizedBox(height: 24),
         MField(
           label: 'Master password',
@@ -501,7 +484,6 @@ class _ReUnlockForm extends HookConsumerWidget {
           child: MSecretField(
             focusNode: passwordFocus,
             controller: passwordController,
-            placeholder: 'Password',
             semanticLabel: 'Master password',
             enabled: !unlocking.value,
             autofocus: true,
@@ -702,7 +684,6 @@ class _RecentDatabasesList extends ConsumerWidget {
             MListTile(
               title: Text(recent.label, overflow: TextOverflow.ellipsis),
               subtitle: Text(recent.path, overflow: TextOverflow.ellipsis),
-              leading: const MIcon(MIconData.folder, size: 16),
               selected: recent.path == selectedPath,
               semanticLabel: recent.label,
               onTap: enabled ? () => onSelect(recent) : null,
@@ -806,7 +787,7 @@ Future<void> _runUnlock({
   } catch (e) {
     vault.setErrorWithDetail(
       'UNKNOWN',
-      'Something went wrong while unlocking. Please try again.',
+      'Something went wrong while unlocking. Try again.',
       detail: truncateErrorDetail(e.toString()),
     );
   } finally {

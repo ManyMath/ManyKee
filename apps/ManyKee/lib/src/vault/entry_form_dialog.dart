@@ -208,7 +208,6 @@ class _EntryFormDialogContent extends HookWidget {
             child: MTextField(
               focusNode: titleFocus,
               initialValue: titleValue,
-              placeholder: 'Title',
               semanticLabel: 'Title',
               autofocus: true,
               onChanged: (v) {
@@ -229,7 +228,6 @@ class _EntryFormDialogContent extends HookWidget {
             child: MTextField(
               focusNode: usernameFocus,
               initialValue: usernameValue,
-              placeholder: 'Username',
               semanticLabel: 'Username',
               onChanged: (v) {
                 usernameField.value = v;
@@ -249,7 +247,6 @@ class _EntryFormDialogContent extends HookWidget {
             child: MTextField(
               controller: passwordController,
               focusNode: passwordFocus,
-              placeholder: 'Password',
               semanticLabel: 'Password',
               obscureText: !revealPassword.value,
               enabled: !passwordLoading.value,
@@ -301,7 +298,6 @@ class _EntryFormDialogContent extends HookWidget {
             child: MTextField(
               focusNode: notesFocus,
               initialValue: notesValue,
-              placeholder: 'Notes',
               semanticLabel: 'Notes',
               maxLines: 4,
               minLines: 2,

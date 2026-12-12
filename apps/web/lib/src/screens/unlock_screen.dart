@@ -196,7 +196,7 @@ class _UnlockScreenState extends State<UnlockScreen> {
                 _buildProgressBar(context),
                 const SizedBox(height: Spacing.md),
                 Text(
-                  'Decrypting...',
+                  'Unlocking...',
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
               ],
@@ -407,7 +407,7 @@ class _UnlockScreenState extends State<UnlockScreen> {
               }
             : null,
         child: _isDecrypting
-            ? const Text('Decrypting...')
+            ? const Text('Unlocking...')
             : const Text('Unlock Vault'),
       ),
     );

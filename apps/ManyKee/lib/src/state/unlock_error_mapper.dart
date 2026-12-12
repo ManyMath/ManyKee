@@ -14,7 +14,15 @@ String truncateErrorDetail(String rawMessage) =>
 /// Pure string matching, no keepass import, so it stays web-safe and unit
 /// testable without the native library. Adapted from the reference Material
 /// app (apps/native unlock_screen.dart).
-UnlockError mapUnlockError(String rawMessage, {String? filePath}) {
+///
+/// The core cannot tell a wrong password from a wrong or missing key file,
+/// so where a key file can be given ([keyFileAllowed]) the message names
+/// both.
+UnlockError mapUnlockError(
+  String rawMessage, {
+  String? filePath,
+  bool keyFileAllowed = true,
+}) {
   final message = rawMessage.toLowerCase();
   final detail = truncateErrorDetail(rawMessage);
 
@@ -51,7 +59,9 @@ UnlockError mapUnlockError(String rawMessage, {String? filePath}) {
       message.contains('padding')) {
     return (
       code: 'WRONG_PASSWORD',
-      message: 'Incorrect password. Please try again.',
+      message: keyFileAllowed
+          ? 'Incorrect password or key file.'
+          : 'Incorrect password.',
       detail: detail,
     );
   }
@@ -77,6 +87,15 @@ UnlockError mapUnlockError(String rawMessage, {String? filePath}) {
       message:
           'File is locked by another process. Close other applications '
           'using this file and try again.',
+      detail: detail,
+    );
+  }
+  if (message.contains('kdbx identifier') ||
+      message.contains('end of file') ||
+      message.contains('database version')) {
+    return (
+      code: 'NOT_A_DATABASE',
+      message: 'This file is not a KeePass database, or it is damaged.',
       detail: detail,
     );
   }

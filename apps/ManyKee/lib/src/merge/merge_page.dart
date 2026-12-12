@@ -77,7 +77,11 @@ class MergeDatabasesPage extends HookConsumerWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              MIcon(MIconData.chevronLeft, size: 14),
+              MIcon(
+                MIconData.chevronLeft,
+                size: 14,
+                excludeFromSemantics: true,
+              ),
               const SizedBox(width: 4),
               const Text('Back'),
             ],
@@ -99,10 +103,8 @@ class MergeDatabasesPage extends HookConsumerWidget {
                     key: const ValueKey<String>('openA'),
                     label: 'A (your open vault)',
                     description:
-                        'This is the vault you currently have open, at '
-                        '$currentFilePath. Enter its password again to '
-                        'independently prove it still opens before '
-                        'anything else happens.',
+                        'The vault you have open, at $currentFilePath. '
+                        'Enter its password again to continue.',
                     fixedFilePath: currentFilePath,
                     onOpened: (filePath, password) async {
                       await service.openA(
@@ -116,13 +118,10 @@ class MergeDatabasesPage extends HookConsumerWidget {
                     key: const ValueKey<String>('openB'),
                     label: 'B',
                     description:
-                        'Choose the other copy of this database (e.g. '
-                        'synced from another device). It must also open '
-                        'on its own, independently of database A, '
-                        'before the merge preview is shown. The merge '
-                        'engine can only merge divergent copies of the '
-                        'same original database, not two unrelated '
-                        'databases.',
+                        'Choose the other copy of this database, for '
+                        'example one synced from another device. Only '
+                        'copies of the same original database can be '
+                        'merged.',
                     onOpened: (filePath, password) async {
                       await service.openB(
                         filePath: filePath,
@@ -151,7 +150,11 @@ class MergeDatabasesPage extends HookConsumerWidget {
 }
 
 String _friendlyMessage(Object error, String filePath) {
-  final mapped = mapUnlockError(error.toString(), filePath: filePath);
+  final mapped = mapUnlockError(
+    error.toString(),
+    filePath: filePath,
+    keyFileAllowed: false,
+  );
   return mapped.message;
 }
 
@@ -199,7 +202,7 @@ class _OpenSourceStep extends HookWidget {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: const <String>['kdbx'],
-        dialogTitle: 'Choose Database $label',
+        dialogTitle: 'Choose database $label',
       );
       if (result != null && result.files.isNotEmpty) {
         filePath.value = result.files.single.path;
@@ -257,7 +260,6 @@ class _OpenSourceStep extends HookWidget {
             focusNode: passwordFocus,
             controller: passwordController,
             obscureText: true,
-            placeholder: 'Password',
             semanticLabel: 'Master password for database $label',
             enabled: !opening.value,
             onChanged: (value) => password.value = value,
@@ -360,9 +362,8 @@ class _ConfirmStep extends HookWidget {
         Text('Review merge', style: theme.typography.headlineSmall),
         const SizedBox(height: 8),
         Text(
-          'Both databases opened successfully. Nothing has been written to '
-          'disk yet: review the changes below, then choose where to save '
-          'the merged copy.',
+          'Nothing has been saved yet. Review the changes, then choose '
+          'where to save the merged copy.',
           style: theme.typography.bodySmall.copyWith(
             color: theme.colors.mutedForeground,
           ),
@@ -393,7 +394,6 @@ class _ConfirmStep extends HookWidget {
             focusNode: outputPasswordFocus,
             controller: outputPasswordController,
             obscureText: true,
-            placeholder: 'Password',
             semanticLabel: 'Master password for the merged copy',
             enabled: !saving.value,
             onChanged: (value) => outputPassword.value = value,
@@ -483,7 +483,9 @@ class _MergePreviewCard extends StatelessWidget {
           if (preview.conflictsCount > 0) ...[
             const SizedBox(height: 8),
             Text(
-              '${preview.conflictsCount} conflict(s) resolved.',
+              preview.conflictsCount == 1
+                  ? '1 conflict resolved.'
+                  : '${preview.conflictsCount} conflicts resolved.',
               style: theme.typography.bodySmall.copyWith(
                 color: theme.colors.destructive,
               ),
@@ -492,7 +494,9 @@ class _MergePreviewCard extends StatelessWidget {
           if (preview.warningsCount > 0) ...[
             const SizedBox(height: 8),
             Text(
-              '${preview.warningsCount} warning(s):',
+              preview.warningsCount == 1
+                  ? '1 warning:'
+                  : '${preview.warningsCount} warnings:',
               style: theme.typography.bodySmall.copyWith(
                 color: theme.colors.destructive,
               ),

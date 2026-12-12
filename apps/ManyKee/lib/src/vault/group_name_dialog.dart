@@ -56,7 +56,6 @@ class _GroupNameDialogContent extends HookWidget {
             child: MTextField(
               focusNode: nameFocus,
               initialValue: initialValue,
-              placeholder: 'Group name',
               semanticLabel: 'Group name',
               autofocus: true,
               onChanged: (v) => name.value = v,

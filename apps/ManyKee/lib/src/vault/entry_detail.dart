@@ -7,6 +7,7 @@ import 'package:keepass_ui/keepass_ui.dart' show ClipboardManager, VaultEntry;
 import 'package:manyui/manyui.dart';
 
 import '../state/vault_state_provider.dart';
+import 'group_path.dart';
 
 /// Full entry inspector with protected-field reveal, custom fields, tags,
 /// and a live TOTP countdown when the database exposes one.
@@ -114,7 +115,11 @@ class EntryDetail extends HookConsumerWidget {
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    MIcon(MIconData.refresh, size: 15),
+                    MIcon(
+                      MIconData.refresh,
+                      size: 15,
+                      excludeFromSemantics: true,
+                    ),
                     SizedBox(width: 7),
                     Text('Retry'),
                   ],
@@ -171,7 +176,10 @@ class EntryDetail extends HookConsumerWidget {
       if (!context.mounted) return;
       showMToast(
         context,
-        builder: (_) => Text('$fieldName could not be read.'),
+        builder: (_) => Text(
+          '${fieldName == 'UserName' ? 'Username' : fieldName} '
+          'could not be read.',
+        ),
         duration: const Duration(seconds: 2),
       );
     }
@@ -231,7 +239,7 @@ class EntryDetail extends HookConsumerWidget {
                   if (entry.breadcrumb?.isNotEmpty == true) ...<Widget>[
                     const SizedBox(height: 3),
                     Text(
-                      entry.breadcrumb!,
+                      displayGroupPath(entry.breadcrumb!),
                       style: theme.typography.caption.copyWith(
                         color: theme.colors.mutedForeground,
                       ),
@@ -266,7 +274,6 @@ class EntryDetail extends HookConsumerWidget {
         if (titleProtected)
           _SecretField(
             label: 'Title',
-            fieldName: 'Title',
             revealedValue: revealedSecrets.value['Title'],
             loading: loadingSecrets.value.contains('Title'),
             onToggle: () => toggleSecret('Title'),
@@ -275,7 +282,6 @@ class EntryDetail extends HookConsumerWidget {
         if (protected['UserName'] == true)
           _SecretField(
             label: 'Username',
-            fieldName: 'UserName',
             revealedValue: revealedSecrets.value['UserName'],
             loading: loadingSecrets.value.contains('UserName'),
             onToggle: () => toggleSecret('UserName'),
@@ -295,7 +301,6 @@ class EntryDetail extends HookConsumerWidget {
         if (hasPassword)
           _SecretField(
             label: 'Password',
-            fieldName: 'Password',
             revealedValue: revealedSecrets.value['Password'],
             loading: loadingSecrets.value.contains('Password'),
             onToggle: () => toggleSecret('Password'),
@@ -304,7 +309,6 @@ class EntryDetail extends HookConsumerWidget {
         if (protected['URL'] == true)
           _SecretField(
             label: 'URL',
-            fieldName: 'URL',
             revealedValue: revealedSecrets.value['URL'],
             loading: loadingSecrets.value.contains('URL'),
             onToggle: () => toggleSecret('URL'),
@@ -321,7 +325,6 @@ class EntryDetail extends HookConsumerWidget {
         if (protected['Notes'] == true)
           _SecretField(
             label: 'Notes',
-            fieldName: 'Notes',
             revealedValue: revealedSecrets.value['Notes'],
             loading: loadingSecrets.value.contains('Notes'),
             onToggle: () => toggleSecret('Notes'),
@@ -350,7 +353,6 @@ class EntryDetail extends HookConsumerWidget {
           if (protected[custom.key] == true)
             _SecretField(
               label: custom.key,
-              fieldName: custom.key,
               revealedValue: revealedSecrets.value[custom.key],
               loading: loadingSecrets.value.contains(custom.key),
               onToggle: () => toggleSecret(custom.key),
@@ -433,10 +435,16 @@ class EntryDetail extends HookConsumerWidget {
       code.length == 6 ? '${code.substring(0, 3)} ${code.substring(3)}' : code;
 }
 
+/// A field label as it reads inside a sentence: "Reveal password", but
+/// "Reveal URL" and custom field names as written.
+String _inSentence(String label) =>
+    const <String>{'Title', 'Username', 'Password', 'Notes'}.contains(label)
+    ? label.toLowerCase()
+    : label;
+
 class _SecretField extends StatelessWidget {
   const _SecretField({
     required this.label,
-    required this.fieldName,
     required this.revealedValue,
     required this.loading,
     required this.onToggle,
@@ -444,7 +452,6 @@ class _SecretField extends StatelessWidget {
   });
 
   final String label;
-  final String fieldName;
   final String? revealedValue;
   final bool loading;
   final VoidCallback onToggle;
@@ -460,12 +467,12 @@ class _SecretField extends StatelessWidget {
         MIconButton(
           icon: revealedValue == null ? MIconData.eye : MIconData.eyeOff,
           label: revealedValue == null
-              ? 'Reveal $fieldName'
-              : 'Hide $fieldName',
+              ? 'Reveal ${_inSentence(label)}'
+              : 'Hide ${_inSentence(label)}',
           size: MButtonSize.sm,
           onPressed: loading ? null : onToggle,
         ),
-        _CopyButton(label: 'Copy $fieldName', onPressed: onCopy),
+        _CopyButton(label: 'Copy ${_inSentence(label)}', onPressed: onCopy),
       ],
     );
   }

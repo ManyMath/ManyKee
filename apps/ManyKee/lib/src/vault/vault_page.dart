@@ -1,5 +1,5 @@
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -25,13 +25,31 @@ import 'save_password_dialog.dart';
 import 'unsaved_changes_dialog.dart';
 import 'vault_sessions_dialog.dart';
 
-void _showActionError(BuildContext context, Object error) {
+void _showActionError(BuildContext context, Object error, String action) {
   if (!context.mounted) return;
   showMToast(
     context,
-    builder: (_) => Text('Could not complete action: $error'),
-    duration: const Duration(seconds: 3),
+    builder: (_) => Text(actionErrorMessage(action, error)),
+    duration: const Duration(seconds: 4),
   );
+}
+
+/// The toast for a failed vault action: what failed and, when it is known
+/// and useful, why. Raw engine errors stay out of it.
+@visibleForTesting
+String actionErrorMessage(String action, Object error) {
+  final raw = error.toString().toLowerCase();
+  if (raw.contains('recycle bin is not enabled')) {
+    return 'Could not $action. The Recycle Bin is turned off in this '
+        'database, and ManyKee only deletes by moving to it.';
+  }
+  // These are written by the app itself for the person using it.
+  final message = switch (error) {
+    // UnimplementedError is an UnsupportedError too.
+    UnsupportedError(:final message?) => message,
+    _ => null,
+  };
+  return message == null ? 'Could not $action.' : 'Could not $action. $message';
 }
 
 /// Bundles the vault-mutation handlers shared by the wide and narrow layouts,
@@ -57,7 +75,7 @@ class _VaultActions {
       }
       return true;
     } catch (error) {
-      if (context.mounted) _showActionError(context, error);
+      if (context.mounted) _showActionError(context, error, 'save the changes');
       return false;
     }
   }
@@ -83,7 +101,7 @@ class _VaultActions {
           );
         }
       } catch (error) {
-        if (context.mounted) _showActionError(context, error);
+        if (context.mounted) _showActionError(context, error, 'save a copy');
       }
       return;
     }
@@ -91,13 +109,13 @@ class _VaultActions {
     final String? selectedPath;
     try {
       selectedPath = await FilePicker.platform.saveFile(
-        dialogTitle: 'Save a copy as...',
+        dialogTitle: 'Save a copy',
         fileName: _copyFileName(vault.lastFilename),
         type: FileType.custom,
         allowedExtensions: const <String>['kdbx'],
       );
     } catch (error) {
-      if (context.mounted) _showActionError(context, error);
+      if (context.mounted) _showActionError(context, error, 'save a copy');
       return;
     }
     if (selectedPath == null) return;
@@ -123,7 +141,7 @@ class _VaultActions {
         );
       }
     } catch (error) {
-      if (context.mounted) _showActionError(context, error);
+      if (context.mounted) _showActionError(context, error, 'save a copy');
     }
   }
 
@@ -162,8 +180,8 @@ class _VaultActions {
     final groupUuid = vault.selectedGroup?.uuid ?? '';
     final result = await showEntryFormDialog(
       context,
-      title: 'Create Entry',
-      submitLabel: 'Create Entry',
+      title: 'New entry',
+      submitLabel: 'Create',
     );
     if (result == null) return;
     try {
@@ -174,7 +192,7 @@ class _VaultActions {
         protectedFields: result.protectedFields,
       );
     } catch (error) {
-      if (context.mounted) _showActionError(context, error);
+      if (context.mounted) _showActionError(context, error, 'create the entry');
     }
   }
 
@@ -186,8 +204,8 @@ class _VaultActions {
       if (!context.mounted) return;
       final result = await showEntryFormDialog(
         context,
-        title: 'Edit Entry',
-        submitLabel: 'Save Entry',
+        title: 'Edit entry',
+        submitLabel: 'Save',
         initialFields: fields,
         loadProtectedField: (fieldName) =>
             vault.readEntryField(entry.uuid, fieldName),
@@ -199,7 +217,7 @@ class _VaultActions {
         protectedFields: result.protectedFields,
       );
     } catch (error) {
-      if (context.mounted) _showActionError(context, error);
+      if (context.mounted) _showActionError(context, error, 'save the entry');
     }
   }
 
@@ -209,7 +227,7 @@ class _VaultActions {
     final currentGroupUuid = vault.selectedGroup?.uuid ?? '';
     final targetGroupUuid = await showMoveDialog(
       context,
-      title: 'Move Entry',
+      title: 'Move entry',
       groups: vault.groups,
       initialGroupUuid: currentGroupUuid,
     );
@@ -219,7 +237,7 @@ class _VaultActions {
     try {
       await vault.moveEntry(entry.uuid, targetGroupUuid);
     } catch (error) {
-      if (context.mounted) _showActionError(context, error);
+      if (context.mounted) _showActionError(context, error, 'move the entry');
     }
   }
 
@@ -235,28 +253,28 @@ class _VaultActions {
     try {
       await vault.deleteEntry(entry.uuid);
     } catch (error) {
-      if (context.mounted) _showActionError(context, error);
+      if (context.mounted) _showActionError(context, error, 'delete the entry');
     }
   }
 
   Future<void> createGroup(VaultGroup? parent) async {
     final name = await showGroupNameDialog(
       context,
-      title: 'New Group',
+      title: 'New group',
       submitLabel: 'Create',
     );
     if (name == null) return;
     try {
       await vault.createGroup(parent?.uuid ?? '', name);
     } catch (error) {
-      if (context.mounted) _showActionError(context, error);
+      if (context.mounted) _showActionError(context, error, 'create the group');
     }
   }
 
   Future<void> renameGroup(VaultGroup group) async {
     final name = await showGroupNameDialog(
       context,
-      title: 'Rename Group',
+      title: 'Rename group',
       submitLabel: 'Rename',
       initialValue: group.name,
     );
@@ -264,14 +282,14 @@ class _VaultActions {
     try {
       await vault.renameGroup(group.uuid, name);
     } catch (error) {
-      if (context.mounted) _showActionError(context, error);
+      if (context.mounted) _showActionError(context, error, 'rename the group');
     }
   }
 
   Future<void> moveGroup(VaultGroup group) async {
     final targetUuid = await showMoveDialog(
       context,
-      title: 'Move Group',
+      title: 'Move group',
       groups: vault.groups,
       excludeUuid: group.uuid,
     );
@@ -279,7 +297,7 @@ class _VaultActions {
     try {
       await vault.moveGroup(group.uuid, targetUuid);
     } catch (error) {
-      if (context.mounted) _showActionError(context, error);
+      if (context.mounted) _showActionError(context, error, 'move the group');
     }
   }
 
@@ -293,7 +311,7 @@ class _VaultActions {
     try {
       await vault.deleteGroup(group.uuid);
     } catch (error) {
-      if (context.mounted) _showActionError(context, error);
+      if (context.mounted) _showActionError(context, error, 'delete the group');
     }
   }
 }
@@ -421,7 +439,7 @@ List<Widget> _vaultHeaderActions({
       child: const Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          MIcon(MIconData.lock, size: 15),
+          MIcon(MIconData.lock, size: 15, excludeFromSemantics: true),
           SizedBox(width: 7),
           Text('Lock'),
         ],
@@ -813,8 +831,10 @@ class _NarrowLayout extends ConsumerWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
+            // The bar names the list that Back returns to. The entry's own
+            // title is the heading directly below.
             _BackBar(
-              label: entry?.title ?? 'Entry',
+              label: _entryPaneTitle(vault),
               onBack: () => pane.value = _NarrowPane.entries,
             ),
             const MDivider(),

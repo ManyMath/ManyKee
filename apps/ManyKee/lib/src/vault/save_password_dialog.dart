@@ -6,7 +6,7 @@ import 'package:manyui/manyui.dart';
 Future<String?> showSavePasswordDialog(
   BuildContext context, {
   String title = 'Save changes',
-  String message = 'Enter the master password to write this database.',
+  String message = 'Enter the master password to save this database.',
 }) {
   return showMDialog<String>(
     context,
@@ -50,7 +50,6 @@ class _SavePasswordDialogContent extends HookWidget {
             child: MTextField(
               focusNode: passwordFocus,
               obscureText: true,
-              placeholder: 'Password',
               semanticLabel: 'Master password for saving',
               autofocus: true,
               onChanged: (value) => password.value = value,

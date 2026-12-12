@@ -379,7 +379,9 @@ void main() {
     await tester.pumpWidget(appWith(state));
 
     expect(find.text('Vault locked'), findsOneWidget);
+    // The file is named once, by its path.
     expect(find.text('/tmp/vault.kdbx'), findsOneWidget);
+    expect(find.text('vault.kdbx'), findsNothing);
 
     await tester.tap(find.byType(MTextField));
     await tester.pump();
@@ -389,7 +391,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('Incorrect password. Please try again.'), findsOneWidget);
+    expect(find.text('Incorrect password or key file.'), findsOneWidget);
     // Backend detail is retained in state for diagnostics, but not disclosed
     // as primary UI copy on the unlock surface.
     expect(find.text('invalid credentials or corrupt database'), findsNothing);
@@ -408,7 +410,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('Incorrect password. Please try again.'), findsOneWidget);
+    expect(find.text('Incorrect password or key file.'), findsOneWidget);
     expect(state.isLocked, isTrue);
 
     await tester.enterText(find.byType(EditableText), 'correct');

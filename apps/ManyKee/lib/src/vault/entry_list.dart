@@ -3,6 +3,8 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:keepass_ui/keepass_ui.dart' show VaultEntry;
 import 'package:manyui/manyui.dart';
 
+import 'group_path.dart';
+
 /// Entries of the selected group: title plus muted username.
 class EntryList extends HookWidget {
   const EntryList({
@@ -155,9 +157,8 @@ class EntryList extends HookWidget {
   String _entrySubtitle(VaultEntry entry, bool searching) {
     final username = entry.usernameProtected ? '' : entry.username;
     if (searching && entry.breadcrumb?.isNotEmpty == true) {
-      return username.isEmpty
-          ? entry.breadcrumb!
-          : '$username · ${entry.breadcrumb}';
+      final path = displayGroupPath(entry.breadcrumb!);
+      return username.isEmpty ? path : '$username · $path';
     }
     return username;
   }

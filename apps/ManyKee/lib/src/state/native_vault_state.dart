@@ -104,7 +104,7 @@ class NativeVaultState extends ManyKeeVaultState {
       resetBrowsingState();
       setErrorWithDetail(
         'CREATE_DATABASE_FAILED',
-        'Could not create the database. Please try again.',
+        'Could not create the database. Try again.',
         detail: truncateErrorDetail(e.toString()),
       );
     }
@@ -169,7 +169,7 @@ class NativeVaultState extends ManyKeeVaultState {
     } catch (e) {
       setErrorWithDetail(
         'UNKNOWN',
-        'Something went wrong while unlocking. Please try again.',
+        'Something went wrong while unlocking. Try again.',
         detail: truncateErrorDetail(e.toString()),
       );
       return;

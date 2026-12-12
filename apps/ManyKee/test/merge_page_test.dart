@@ -179,7 +179,7 @@ void main() {
 
     await _enterPasswordAndOpen(tester, 'wrong', _openAButton);
 
-    expect(find.text('Incorrect password. Please try again.'), findsOneWidget);
+    expect(find.text('Incorrect password.'), findsOneWidget);
     expect(find.textContaining('invalid credentials'), findsNothing);
     expect(service.openedA, isNull);
     // Still on step A.

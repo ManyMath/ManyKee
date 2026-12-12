@@ -44,6 +44,27 @@ void main() {
     },
   );
 
+  testWidgets('an open vault is not announced as locked', (tester) async {
+    final handle = tester.ensureSemantics();
+    final state = FakeVaultState(initialFilePath: '/tmp/vault.kdbx');
+    await tester.pumpWidget(appWith(state));
+
+    await tester.tap(find.byType(MTextField));
+    await tester.pump();
+    await tester.enterText(find.byType(EditableText), 'correct');
+    await tester.pump();
+    await tester.tap(find.text('Unlock'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(state.isLocked, isFalse);
+    expect(find.text('Lock'), findsOneWidget);
+    // The lock glyph beside the Lock button's label carries the design
+    // system's default description, "Locked".
+    expect(find.bySemanticsLabel(RegExp('Locked')), findsNothing);
+    handle.dispose();
+  });
+
   testWidgets('merge is hidden when the platform workflow is unsupported', (
     tester,
   ) async {
@@ -238,7 +259,7 @@ void main() {
     await tester.pump();
     final saveEntry = find.descendant(
       of: find.byType(MDialog),
-      matching: find.text('Save Entry'),
+      matching: find.text('Save'),
     );
     await tester.ensureVisible(saveEntry);
     await tester.tap(saveEntry);
@@ -280,7 +301,7 @@ void main() {
     await tester.pump();
     final saveEntry = find.descendant(
       of: find.byType(MDialog),
-      matching: find.text('Save Entry'),
+      matching: find.text('Save'),
     );
     await tester.ensureVisible(saveEntry);
     await tester.tap(saveEntry);
@@ -327,7 +348,7 @@ void main() {
     await tester.pump();
     final saveEntry = find.descendant(
       of: find.byType(MDialog),
-      matching: find.text('Save Entry'),
+      matching: find.text('Save'),
     );
     await tester.ensureVisible(saveEntry);
     await tester.tap(saveEntry);
@@ -383,7 +404,7 @@ void main() {
 
     final saveEntry = find.descendant(
       of: find.byType(MDialog),
-      matching: find.text('Save Entry'),
+      matching: find.text('Save'),
     );
     await tester.ensureVisible(saveEntry);
     await tester.tap(saveEntry);
@@ -422,7 +443,7 @@ void main() {
     await tester.tap(find.text('Example'));
     await tester.pump();
     await tester.pump();
-    await tester.tap(find.bySemanticsLabel('Reveal Password').first);
+    await tester.tap(find.bySemanticsLabel('Reveal password').first);
     await tester.pump();
     await tester.pump();
 
@@ -517,7 +538,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('protected-user'), findsNothing);
-    await tester.tap(find.bySemanticsLabel('Reveal UserName').first);
+    await tester.tap(find.bySemanticsLabel('Reveal username').first);
     await tester.pump();
     expect(find.text('protected-user'), findsOneWidget);
   });
@@ -563,7 +584,7 @@ void main() {
     await tester.tap(find.text('First entry'));
     await tester.pump();
     await tester.pump();
-    await tester.tap(find.bySemanticsLabel('Reveal Password').first);
+    await tester.tap(find.bySemanticsLabel('Reveal password').first);
     await tester.pump();
 
     await tester.tap(find.text('Second entry'));
@@ -599,7 +620,7 @@ void main() {
           username: 'alex',
           url: 'https://vpn.example.test',
           groupUuid: 'g2',
-          breadcrumb: 'Work / Infrastructure',
+          breadcrumb: 'Root > Work > Infrastructure',
         ),
         VaultEntry(
           uuid: 'e3',
@@ -609,6 +630,14 @@ void main() {
           groupUuid: 'g2',
           breadcrumb: 'Protected',
           protectedFields: const <String>{'Title'},
+        ),
+        VaultEntry(
+          uuid: 'e4',
+          title: 'Spare VPN key',
+          username: '',
+          url: '',
+          groupUuid: '',
+          breadcrumb: 'Root',
         ),
       ],
     );
@@ -620,7 +649,11 @@ void main() {
     expect(find.text('Search results'), findsOneWidget);
     expect(find.text('Company VPN'), findsOneWidget);
     expect(find.text('Protected entry'), findsNothing);
-    expect(find.text('alex · Work / Infrastructure'), findsOneWidget);
+    // The path starts below the vault root; only an entry that sits in the
+    // root itself names it.
+    expect(find.text('alex · Work > Infrastructure'), findsOneWidget);
+    expect(find.text('Vault root'), findsNWidgets(2));
+    expect(find.textContaining('Root >'), findsNothing);
     expect(find.text('Example'), findsNothing);
 
     await tester.tap(find.text('Company VPN'));
@@ -674,6 +707,29 @@ void main() {
     expect(state.selectedEntry?.uuid, 'e1');
   });
 
+  testWidgets('a failed save names what failed without the raw error', (
+    tester,
+  ) async {
+    final state = FakeVaultState(initialFilePath: '/tmp/vault.kdbx')
+      ..saveError = Exception('KeePassError(-4): Failed to save database: io');
+    await _unlockVault(tester, state);
+    state.makeDirty();
+    await tester.pump();
+
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText).last, 'correct');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(MButton, 'Save').last);
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Could not save the changes.'), findsOneWidget);
+    expect(find.textContaining('KeePassError'), findsNothing);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('compact vault navigation fits without layout overflow', (
     tester,
   ) async {
@@ -696,7 +752,10 @@ void main() {
     await tester.tap(find.text('Example'));
     await tester.pump();
     await tester.pump();
-    expect(find.text('Example'), findsWidgets);
+    // The back bar names the group to return to; the entry title appears
+    // once, as the detail heading.
+    expect(find.text('General'), findsOneWidget);
+    expect(find.text('Example'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -100,7 +100,11 @@ class GroupTree extends HookWidget {
             children: <Widget>[
               if (onSelectRoot != null)
                 MListTile(
-                  leading: const MIcon(MIconData.home, size: 16),
+                  leading: const MIcon(
+                    MIconData.home,
+                    size: 16,
+                    excludeFromSemantics: true,
+                  ),
                   title: const Text('Vault root'),
                   selected: rootSelected,
                   semanticLabel: 'Vault root',

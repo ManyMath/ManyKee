@@ -80,7 +80,7 @@ class WebVaultState extends ManyKeeVaultState {
     } catch (e) {
       setErrorWithDetail(
         'UNKNOWN',
-        'Something went wrong while unlocking. Please try again.',
+        'Something went wrong while unlocking. Try again.',
         detail: truncateErrorDetail(e.toString()),
       );
       return;
