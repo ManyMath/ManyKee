@@ -220,7 +220,6 @@ class EntryDetail extends HookConsumerWidget {
 
     final totpCode = totp.value?['code'] as String?;
     final totpRemaining = (totp.value?['valid_for'] as num?)?.toInt();
-    final totpPeriod = (totp.value?['period'] as num?)?.toInt();
 
     return ListView(
       padding: const EdgeInsets.all(20),
@@ -339,9 +338,7 @@ class EntryDetail extends HookConsumerWidget {
             monospace: true,
             description: totpRemaining == null
                 ? null
-                : totpPeriod == null
-                ? 'Refreshes in ${totpRemaining}s'
-                : 'Refreshes in ${totpRemaining}s of ${totpPeriod}s',
+                : 'Refreshes in ${totpRemaining}s',
             actions: <Widget>[
               _CopyButton(
                 label: 'Copy one-time code',

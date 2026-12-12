@@ -1298,7 +1298,7 @@ void main() {
       expect(reloadedSettings.clipboardAutoClearSeconds, 10);
     });
 
-    testWidgets('ITEST-11: biometric toggle is disabled with the stub label', (
+    testWidgets('ITEST-11: settings show no biometric switch', (
       tester,
     ) async {
       await _useDesktopLayout(tester);
@@ -1307,17 +1307,11 @@ void main() {
       await _tapControl(tester, find.byTooltip('Settings'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Biometric unlock'), findsOneWidget);
-      expect(find.text('not supported on this platform'), findsOneWidget);
-
-      final biometricTile = tester.widget<SwitchListTile>(
-        find.widgetWithText(SwitchListTile, 'Biometric unlock'),
-      );
-      expect(biometricTile.onChanged, isNull);
+      expect(find.text('Biometric unlock'), findsNothing);
+      expect(find.text('not supported on this platform'), findsNothing);
     });
 
-    testWidgets(
-        'ITEST-12: autofill toggle is disabled with the coming soon label', (
+    testWidgets('ITEST-12: settings show no autofill switch', (
       tester,
     ) async {
       await _useDesktopLayout(tester);
@@ -1326,13 +1320,8 @@ void main() {
       await _tapControl(tester, find.byTooltip('Settings'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Autofill'), findsOneWidget);
-      expect(find.text('coming soon'), findsOneWidget);
-
-      final autofillTile = tester.widget<SwitchListTile>(
-        find.widgetWithText(SwitchListTile, 'Autofill'),
-      );
-      expect(autofillTile.onChanged, isNull);
+      expect(find.text('Autofill'), findsNothing);
+      expect(find.text('coming soon'), findsNothing);
     });
   });
 

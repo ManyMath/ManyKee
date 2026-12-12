@@ -155,6 +155,27 @@ void main() {
     }
   });
 
+  testWidgets('unsupported screen protection is stated once, without a badge', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    try {
+      await tester.pumpWidget(appWith(FakeVaultState()));
+      await tester.pump();
+      await tester.tap(find.bySemanticsLabel('Settings').first);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Screenshot protection is not available on this platform.'),
+        findsOneWidget,
+      );
+      expect(find.text('Unavailable'), findsNothing);
+      expect(find.byType(MBadge), findsNothing);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
   testWidgets('screen protection stays off when disabled', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
     SharedPreferences.setMockInitialValues(<String, Object>{

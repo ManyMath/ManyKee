@@ -26,16 +26,18 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('shows clipboard controls and disabled provider toggles',
+    testWidgets('shows clipboard controls and no switches that do nothing',
         (tester) async {
       await pumpScreen(tester);
 
       expect(find.text('Clipboard auto-clear'), findsOneWidget);
       expect(find.text('Paste-once clipboard'), findsOneWidget);
-      expect(find.text('Biometric unlock'), findsOneWidget);
-      expect(find.text('Autofill'), findsOneWidget);
-      expect(find.text('not supported on this platform'), findsOneWidget);
-      expect(find.text('coming soon'), findsOneWidget);
+      // There is no biometric or autofill provider, so no switches that
+      // could never be turned on.
+      expect(find.text('Biometric unlock'), findsNothing);
+      expect(find.text('not supported on this platform'), findsNothing);
+      expect(find.text('Autofill'), findsNothing);
+      expect(find.text('coming soon'), findsNothing);
 
       await tester.tap(find.text('30 seconds').last);
       await tester.pumpAndSettle();
@@ -48,15 +50,6 @@ void main() {
 
       expect(settingsState.clipboardAutoClearSeconds, 10);
       expect(settingsState.clipboardPasteOnce, isTrue);
-
-      final biometricTile = tester.widget<SwitchListTile>(
-        find.widgetWithText(SwitchListTile, 'Biometric unlock'),
-      );
-      final autofillTile = tester.widget<SwitchListTile>(
-        find.widgetWithText(SwitchListTile, 'Autofill'),
-      );
-      expect(biometricTile.onChanged, isNull);
-      expect(autofillTile.onChanged, isNull);
     });
   });
 }

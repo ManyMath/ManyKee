@@ -111,11 +111,11 @@ void main() {
 
       expect(find.text('One-Time Code'), findsOneWidget);
       expect(find.text('806 863'), findsOneWidget);
-      expect(find.text('Refreshes in 26s of 30s'), findsOneWidget);
+      expect(find.text('Refreshes in 26s'), findsOneWidget);
       expect(find.byTooltip('Copy one-time code'), findsOneWidget);
 
       await tester.pump(const Duration(seconds: 1));
-      expect(find.text('Refreshes in 25s of 30s'), findsOneWidget);
+      expect(find.text('Refreshes in 25s'), findsOneWidget);
     });
   });
 }

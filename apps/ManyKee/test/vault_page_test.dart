@@ -483,7 +483,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('123 456'), findsOneWidget);
-    expect(find.text('Refreshes in 30s of 30s'), findsOneWidget);
+    expect(find.text('Refreshes in 30s'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Production'),
       180,

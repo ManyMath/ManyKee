@@ -167,8 +167,6 @@ class _GroupRow extends HookWidget {
     return MTreeListTile(
       title: Row(
         children: <Widget>[
-          const MIcon(MIconData.folder, size: 15),
-          const SizedBox(width: 7),
           Expanded(child: Text(group.name, overflow: TextOverflow.ellipsis)),
           if (onAddSubgroup != null)
             MIconButton(
@@ -225,7 +223,6 @@ class _GroupOverflowButton extends HookWidget {
           children: <Widget>[
             if (onRename != null)
               _MenuAction(
-                icon: MIconData.edit,
                 label: 'Rename group',
                 onPressed: () {
                   close();
@@ -234,7 +231,6 @@ class _GroupOverflowButton extends HookWidget {
               ),
             if (onMove != null)
               _MenuAction(
-                icon: MIconData.arrowRight,
                 label: 'Move group',
                 onPressed: () {
                   close();
@@ -243,7 +239,6 @@ class _GroupOverflowButton extends HookWidget {
               ),
             if (onDelete != null)
               _MenuAction(
-                icon: MIconData.trash,
                 label: 'Delete group',
                 destructive: true,
                 onPressed: () {
@@ -266,13 +261,11 @@ class _GroupOverflowButton extends HookWidget {
 
 class _MenuAction extends StatelessWidget {
   const _MenuAction({
-    required this.icon,
     required this.label,
     required this.onPressed,
     this.destructive = false,
   });
 
-  final MIconData icon;
   final String label;
   final VoidCallback onPressed;
   final bool destructive;
@@ -284,8 +277,6 @@ class _MenuAction extends StatelessWidget {
       onPressed: onPressed,
       child: Row(
         children: <Widget>[
-          MIcon(icon, size: 15),
-          const SizedBox(width: 8),
           Expanded(child: Text(label, overflow: TextOverflow.ellipsis)),
         ],
       ),

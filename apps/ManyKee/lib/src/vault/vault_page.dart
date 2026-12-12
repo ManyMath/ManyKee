@@ -487,19 +487,16 @@ class _VaultHeaderMenu extends HookWidget {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             _HeaderMenuAction(
-              icon: MIconData.copy,
               label: 'Save a copy…',
               onPressed: () => run(onSaveCopy),
             ),
             if (canMerge && onMerge != null)
               _HeaderMenuAction(
-                icon: MIconData.network,
                 label: 'Merge databases…',
                 onPressed: () => run(onMerge!),
               ),
             if (onDatabases != null)
               _HeaderMenuAction(
-                icon: MIconData.folder,
                 label: databaseCount > 1
                     ? 'Databases ($databaseCount)'
                     : 'Databases',
@@ -507,7 +504,6 @@ class _VaultHeaderMenu extends HookWidget {
               ),
             if (isDirty)
               _HeaderMenuAction(
-                icon: MIconData.trash,
                 label: 'Discard changes',
                 destructive: true,
                 onPressed: () => run(onDiscard),
@@ -526,13 +522,11 @@ class _VaultHeaderMenu extends HookWidget {
 
 class _HeaderMenuAction extends StatelessWidget {
   const _HeaderMenuAction({
-    required this.icon,
     required this.label,
     required this.onPressed,
     this.destructive = false,
   });
 
-  final MIconData icon;
   final String label;
   final VoidCallback onPressed;
   final bool destructive;
@@ -544,8 +538,6 @@ class _HeaderMenuAction extends StatelessWidget {
       onPressed: onPressed,
       child: Row(
         children: <Widget>[
-          MIcon(icon, size: 15),
-          const SizedBox(width: 8),
           Expanded(child: Text(label, overflow: TextOverflow.ellipsis)),
         ],
       ),

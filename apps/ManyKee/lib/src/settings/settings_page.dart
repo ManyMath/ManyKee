@@ -87,10 +87,7 @@ class SettingsPage extends ConsumerWidget {
                             semanticLabel: 'Screen protection',
                             onChanged: controller.setScreenProtectionEnabled,
                           )
-                        : const MBadge(
-                            variant: MBadgeVariant.secondary,
-                            child: Text('Unavailable'),
-                          ),
+                        : null,
                   ),
                   _SettingRow(
                     title: 'Clipboard auto-clear',
@@ -178,17 +175,12 @@ class _Section extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         MSectionHeader(title: title, titleStyle: theme.typography.title),
-        const SizedBox(height: 12),
-        MCard(
-          child: Column(
-            children: <Widget>[
-              for (var i = 0; i < children.length; i++) ...<Widget>[
-                children[i],
-                if (i != children.length - 1) const MDivider(),
-              ],
-            ],
-          ),
-        ),
+        const SizedBox(height: 8),
+        const MDivider(),
+        for (var i = 0; i < children.length; i++) ...<Widget>[
+          children[i],
+          if (i != children.length - 1) const MDivider(),
+        ],
       ],
     );
   }
@@ -203,12 +195,12 @@ class _SettingRow extends StatelessWidget {
 
   final String title;
   final String description;
-  final Widget trailing;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     return MPropertyRow(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(vertical: 16),
       label: title,
       description: description,
       trailing: trailing,

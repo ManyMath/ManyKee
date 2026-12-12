@@ -615,6 +615,34 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
+  testWidgets('an unlock in flight shows progress without key jargon', (
+    tester,
+  ) async {
+    final gate = Completer<void>();
+    final state = FakeVaultState(
+      initialFilePath: '/tmp/vault.kdbx',
+      unlockGate: gate.future,
+    );
+    await tester.pumpWidget(appWith(state));
+
+    await tester.tap(find.byType(MTextField));
+    await tester.pump();
+    await tester.enterText(find.byType(EditableText), 'correct');
+    await tester.pump();
+    await tester.tap(find.text('Unlock'));
+    await tester.pump();
+
+    expect(find.text('Unlocking…'), findsOneWidget);
+    expect(find.byType(MProgress), findsOneWidget);
+    expect(find.textContaining('Deriving key'), findsNothing);
+    expect(find.textContaining('%'), findsNothing);
+
+    gate.complete();
+    await tester.pump();
+    await tester.pump();
+    expect(state.isLocked, isFalse);
+  });
+
   testWidgets('successful unlock opens the vault browser', (tester) async {
     final state = FakeVaultState(initialFilePath: '/tmp/vault.kdbx');
     await tester.pumpWidget(appWith(state));

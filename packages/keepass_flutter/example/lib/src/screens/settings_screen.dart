@@ -1,24 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:keepass_ui/keepass_ui.dart'
-    show
-        AutofillProvider,
-        BiometricProvider,
-        NoAutofillProvider,
-        NoBiometricProvider,
-        Spacing;
+import 'package:keepass_ui/keepass_ui.dart' show Spacing;
 
 import '../state/settings_state.dart';
 
 class SettingsScreen extends StatelessWidget {
   final SettingsState settingsState;
-  final BiometricProvider biometricProvider;
-  final AutofillProvider autofillProvider;
 
   const SettingsScreen({
     super.key,
     required this.settingsState,
-    this.biometricProvider = const NoBiometricProvider(),
-    this.autofillProvider = const NoAutofillProvider(),
   });
 
   @override
@@ -88,28 +78,6 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 value: settingsState.clipboardPasteOnce,
                 onChanged: (v) => settingsState.setClipboardPasteOnce(v),
-              ),
-              SwitchListTile(
-                title: const Text('Biometric unlock'),
-                subtitle: Text(
-                  biometricProvider is NoBiometricProvider
-                      ? 'not supported on this platform'
-                      : 'Use device biometrics to unlock the vault',
-                ),
-                value: false,
-                onChanged:
-                    biometricProvider is NoBiometricProvider ? null : (_) {},
-              ),
-              SwitchListTile(
-                title: const Text('Autofill'),
-                subtitle: Text(
-                  autofillProvider is NoAutofillProvider
-                      ? 'coming soon'
-                      : 'Offer vault matches to system autofill',
-                ),
-                value: false,
-                onChanged:
-                    autofillProvider is NoAutofillProvider ? null : (_) {},
               ),
               const Divider(),
               Padding(

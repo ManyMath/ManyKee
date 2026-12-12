@@ -43,6 +43,18 @@ void main() {
       'first.kdbx',
       'Locked database',
     ]);
+    // An open, saved database shows only its path; a session without a
+    // file needs nothing beyond its label.
+    expect(controller.sessions.map((s) => s.subtitle), <String?>[
+      '/tmp/first.kdbx',
+      null,
+    ]);
+
+    created.first.makeDirty();
+    expect(
+      controller.sessions.first.subtitle,
+      'Unsaved changes · /tmp/first.kdbx',
+    );
 
     controller.switchToSession(firstSessionId);
 

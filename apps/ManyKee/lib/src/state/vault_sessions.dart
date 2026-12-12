@@ -435,15 +435,19 @@ class VaultSessionsController extends ManyKeeVaultState {
     return vault.isLocked ? 'Locked database' : 'Untitled database';
   }
 
+  /// What the row needs beyond its label: a state that is not the normal
+  /// open-and-saved one, and the path when it says more than the label.
   String? _sessionSubtitle(ManyKeeVaultState vault) {
-    final parts = <String>[
-      vault.isLocked ? 'Locked' : 'Open',
-      if (vault.isDirty) 'Unsaved changes',
-    ];
+    final label = _sessionLabel(vault);
     final path = vault.lastFilePath;
-    if (path != null && path.trim().isNotEmpty) {
-      parts.add(path);
-    }
-    return parts.join(' · ');
+    final hasFile = path != null && path.trim().isNotEmpty;
+    final parts = <String>[
+      // Without a file the label already reads "Locked database".
+      if (vault.isLocked && hasFile) 'Locked',
+      if (vault.isDirty) 'Unsaved changes',
+      // On web the path is only the file name the label already shows.
+      if (hasFile && path != label) path,
+    ];
+    return parts.isEmpty ? null : parts.join(' · ');
   }
 }

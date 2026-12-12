@@ -247,15 +247,7 @@ class _UnlockForm extends HookConsumerWidget {
           MButton(
             variant: MButtonVariant.outline,
             onPressed: busy ? null : createDatabase,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                const MIcon(MIconData.plus, size: 16),
-                const SizedBox(width: 8),
-                Text(creating.value ? 'Creating…' : 'Create new database…'),
-              ],
-            ),
+            child: Text(creating.value ? 'Creating…' : 'Create new database…'),
           ),
         if (recents.isNotEmpty) ...[
           const SizedBox(height: 24),
@@ -279,18 +271,9 @@ class _UnlockForm extends HookConsumerWidget {
             focusNode: databaseFocus,
             variant: MButtonVariant.outline,
             onPressed: busy ? null : pickDatabase,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                const MIcon(MIconData.folder, size: 16),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    filename.value ?? 'Choose file…',
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
+            child: Text(
+              filename.value ?? 'Choose file…',
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         ),
@@ -303,18 +286,9 @@ class _UnlockForm extends HookConsumerWidget {
             focusNode: keyFileFocus,
             variant: MButtonVariant.outline,
             onPressed: busy ? null : pickKeyFile,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                const MIcon(MIconData.folder, size: 16),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    keyFilename.value ?? 'Choose key file…',
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
+            child: Text(
+              keyFilename.value ?? 'Choose key file…',
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         ),
@@ -533,22 +507,18 @@ class _UnlockStatus extends ConsumerWidget {
         if (unlocking) ...[
           const SizedBox(height: 16),
           const MProgress.indeterminate(semanticLabel: 'Unlocking'),
-          const SizedBox(height: 8),
-          StreamBuilder<int>(
-            stream: vault.progress,
-            builder: (context, snapshot) {
-              final percent = snapshot.data;
-              final label = percent == null
-                  ? (usingYubiKey ? 'Touch your YubiKey…' : 'Deriving key…')
-                  : 'Deriving key… $percent%';
-              return Text(
-                label,
-                style: theme.typography.caption.copyWith(
-                  color: theme.colors.mutedForeground,
-                ),
-              );
-            },
-          ),
+          // The button already reads "Unlocking…". The progress stream only
+          // reports "started" and "done", so there is no percentage to show;
+          // the one thing worth a line is the touch a YubiKey may need.
+          if (usingYubiKey) ...[
+            const SizedBox(height: 8),
+            Text(
+              'Touch your YubiKey…',
+              style: theme.typography.caption.copyWith(
+                color: theme.colors.mutedForeground,
+              ),
+            ),
+          ],
         ],
       ],
     );

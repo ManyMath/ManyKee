@@ -351,7 +351,7 @@ class _EntryDetailState extends State<EntryDetail> {
                       ),
                       const SizedBox(height: Spacing.xs),
                       Text(
-                        'Refreshes in ${totpValidFor}s of ${totpPeriod}s',
+                        'Refreshes in ${totpValidFor}s',
                         style: textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurface.withValues(alpha: 0.7),
                         ),

@@ -472,8 +472,8 @@ void main() {
 
       expect(settings.autoLockTimeoutMinutes, 15);
       expect(settings.themeMode, 'dark');
-      expect(find.text('not supported on this platform'), findsOneWidget);
-      expect(find.text('coming soon'), findsOneWidget);
+      expect(find.text('Biometric unlock'), findsNothing);
+      expect(find.text('Autofill'), findsNothing);
     });
   });
 

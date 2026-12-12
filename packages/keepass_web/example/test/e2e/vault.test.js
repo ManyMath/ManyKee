@@ -478,11 +478,9 @@ async function openSettings(page, client) {
   await clickNamedNode(page, client, 'Settings', { roles: ['button'] });
   return waitForAccessibility(
     page,
-    ({ nodes, text }) =>
+    ({ nodes }) =>
       !!findAccessibilityNode(nodes, /Clipboard auto-clear/) &&
-      !!findAccessibilityNode(nodes, /Paste-once clipboard/) &&
-      text.includes('Biometric unlock') &&
-      text.includes('Autofill'),
+      !!findAccessibilityNode(nodes, /Paste-once clipboard/),
     { timeout: 10000 },
   );
 }
@@ -747,14 +745,14 @@ describe('ManyKee Standalone Web Vault', () => {
     expect(relockState.text).toContain('Search entries...');
   }, 60000);
 
-  it('shows web settings for clipboard and stub-provider parity', async () => {
+  it('shows web settings for the clipboard and no stub provider switches', async () => {
     await openVault(page, client, baseUrl, { expectedText: 'Sample Entry #2' });
 
     const settingsState = await openSettings(page, client);
     expect(settingsState.text).toContain('Clipboard auto-clear');
     expect(settingsState.text).toContain('Paste-once clipboard');
-    expect(settingsState.text).toContain('not supported on this platform');
-    expect(settingsState.text).toContain('coming soon');
+    expect(settingsState.text).not.toContain('Biometric unlock');
+    expect(settingsState.text).not.toContain('Autofill');
 
     await selectDropdownOption(
       page,
