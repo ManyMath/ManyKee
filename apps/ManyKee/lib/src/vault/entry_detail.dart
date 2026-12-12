@@ -513,6 +513,10 @@ class _Field extends StatelessWidget {
     if (value.isEmpty && actions.isEmpty) return const SizedBox.shrink();
     return MPropertyRow(
       padding: const EdgeInsets.only(bottom: 18),
+      // Keep the buttons beside the value at every width; a long value
+      // wraps or is cut short instead.
+      compactBreakpoint: 0,
+      horizontalGap: 12,
       label: label,
       description: description,
       value: Text(

@@ -757,6 +757,13 @@ void main() {
     expect(find.text('General'), findsOneWidget);
     expect(find.text('Example'), findsOneWidget);
     expect(tester.takeException(), isNull);
+
+    // Each value keeps its copy button on its own row.
+    final value = tester.getRect(find.text('alice'));
+    final copy = tester.getRect(find.bySemanticsLabel('Copy username').last);
+    expect(copy.left, greaterThan(value.left));
+    expect(copy.top, lessThan(value.bottom));
+    expect(copy.bottom, greaterThan(value.top));
   });
 }
 

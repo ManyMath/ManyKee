@@ -164,32 +164,74 @@ class _GroupRow extends HookWidget {
       );
     }
 
-    return MTreeListTile(
-      title: Row(
-        children: <Widget>[
-          Expanded(child: Text(group.name, overflow: TextOverflow.ellipsis)),
-          if (onAddSubgroup != null)
-            MIconButton(
-              icon: MIconData.plus,
-              label: 'New subgroup in ${group.name}',
-              size: MButtonSize.xs,
-              onPressed: onAddSubgroup,
+    // The buttons sit on top of the row, not inside it. Inside, the row's
+    // semantics hid them, so screen readers could not reach them and Flutter
+    // web sent a click on "..." to the row, which opened the group.
+    final touch =
+        MInputModalityScope.resolve(context, null) == MInputModality.touch;
+    final buttonSize = touch ? MButtonSize.md : MButtonSize.xs;
+    final buttonEdge = touch ? 44.0 : 24.0;
+    final hasMenu = onRename != null || onMove != null || onDelete != null;
+    final buttonCount = (onAddSubgroup != null ? 1 : 0) + (hasMenu ? 1 : 0);
+
+    return Stack(
+      children: <Widget>[
+        // Separate nodes, or the + button's tooltip merges into the row's
+        // name.
+        Semantics(
+          container: true,
+          child: MTreeListTile(
+            // Keep the row as tall as its buttons and the name clear of them.
+            title: Container(
+              constraints: BoxConstraints(minHeight: buttonEdge),
+              alignment: AlignmentDirectional.centerStart,
+              padding: EdgeInsetsDirectional.only(
+                end: buttonCount * buttonEdge,
+              ),
+              child: Text(group.name, overflow: TextOverflow.ellipsis),
             ),
-          if (onRename != null || onMove != null || onDelete != null)
-            _GroupOverflowButton(
-              groupName: group.name,
-              onRename: onRename,
-              onMove: onMove,
-              onDelete: onDelete,
-            ),
-        ],
-      ),
-      depth: depth,
-      selected: selected,
-      expanded: expanded,
-      semanticLabel: group.name,
-      onTap: onTap,
-      onToggle: onToggle,
+            style: touch
+                ? const MListTileStyleDelta(
+                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  )
+                : null,
+            depth: depth,
+            selected: selected,
+            expanded: expanded,
+            semanticLabel: group.name,
+            onTap: onTap,
+            onToggle: onToggle,
+          ),
+        ),
+        PositionedDirectional(
+          top: 0,
+          bottom: 0,
+          end: 12,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (onAddSubgroup != null)
+                Semantics(
+                  container: true,
+                  child: MIconButton(
+                    icon: MIconData.plus,
+                    label: 'New subgroup in ${group.name}',
+                    size: buttonSize,
+                    onPressed: onAddSubgroup,
+                  ),
+                ),
+              if (hasMenu)
+                _GroupOverflowButton(
+                  groupName: group.name,
+                  size: buttonSize,
+                  onRename: onRename,
+                  onMove: onMove,
+                  onDelete: onDelete,
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -197,12 +239,14 @@ class _GroupRow extends HookWidget {
 class _GroupOverflowButton extends HookWidget {
   const _GroupOverflowButton({
     required this.groupName,
+    required this.size,
     required this.onRename,
     required this.onMove,
     required this.onDelete,
   });
 
   final String groupName;
+  final MButtonSize size;
   final VoidCallback? onRename;
   final VoidCallback? onMove;
   final VoidCallback? onDelete;
@@ -252,7 +296,7 @@ class _GroupOverflowButton extends HookWidget {
       child: MIconButton(
         icon: MIconData.moreHorizontal,
         label: 'Actions for $groupName',
-        size: MButtonSize.xs,
+        size: size,
         onPressed: controller.toggle,
       ),
     );
