@@ -11,4 +11,4 @@ PRODUCT_NAME = manykee
 PRODUCT_BUNDLE_IDENTIFIER = com.manykee.manykee
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 com.manykee. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 ManyMath LLC. All rights reserved.
