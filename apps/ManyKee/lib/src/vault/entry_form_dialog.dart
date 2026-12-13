@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:manyui/manyui.dart';
 
+import 'password_generator.dart';
+
 /// Fields collected by [showEntryFormDialog], ready for `VaultState.updateEntry`.
 class EntryFormResult {
   const EntryFormResult({
@@ -159,6 +161,15 @@ class _EntryFormDialogContent extends HookWidget {
       if (context.mounted) revealPassword.value = true;
     }
 
+    void generate() {
+      final value = generatePassword();
+      passwordController.value = value;
+      passwordField.value = value;
+      passwordTouched.value = true;
+      // Show what was generated so it can be checked before saving.
+      revealPassword.value = true;
+    }
+
     void submit() {
       final includedFields = <String>{
         if (includeField(titleWasProtected, titleTouched.value)) 'Title',
@@ -254,15 +265,28 @@ class _EntryFormDialogContent extends HookWidget {
                 passwordField.value = v;
                 passwordTouched.value = true;
               },
-              trailing: MIconButton(
-                icon: revealPassword.value ? MIconData.eyeOff : MIconData.eye,
-                label: passwordLoading.value
-                    ? 'Loading password'
-                    : revealPassword.value
-                    ? 'Hide password'
-                    : 'Reveal password',
-                size: MButtonSize.sm,
-                onPressed: passwordLoading.value ? null : toggleReveal,
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  MIconButton(
+                    icon: MIconData.refresh,
+                    label: 'Generate password',
+                    size: MButtonSize.sm,
+                    onPressed: passwordLoading.value ? null : generate,
+                  ),
+                  MIconButton(
+                    icon: revealPassword.value
+                        ? MIconData.eyeOff
+                        : MIconData.eye,
+                    label: passwordLoading.value
+                        ? 'Loading password'
+                        : revealPassword.value
+                        ? 'Hide password'
+                        : 'Reveal password',
+                    size: MButtonSize.sm,
+                    onPressed: passwordLoading.value ? null : toggleReveal,
+                  ),
+                ],
               ),
             ),
           ),

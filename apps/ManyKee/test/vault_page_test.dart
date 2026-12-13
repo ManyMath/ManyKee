@@ -707,6 +707,30 @@ void main() {
     expect(state.selectedEntry?.uuid, 'e1');
   });
 
+  testWidgets('the entry form generates a password and shows it', (
+    tester,
+  ) async {
+    final state = FakeVaultState(initialFilePath: '/tmp/vault.kdbx');
+    await _unlockVault(tester, state);
+    await tester.tap(find.text('Example'));
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Edit entry').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.bySemanticsLabel('Generate password').last);
+    await tester.pump();
+    expect(find.bySemanticsLabel('Hide password'), findsWidgets);
+    await tester.tap(
+      find.descendant(of: find.byType(MDialog), matching: find.text('Save')),
+    );
+    await tester.pumpAndSettle();
+
+    final saved = state.updatedEntryFields.single['Password']!;
+    expect(saved.length, 20);
+    expect(find.text(saved), findsNothing);
+  });
+
   testWidgets('a failed save names what failed without the raw error', (
     tester,
   ) async {
