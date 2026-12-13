@@ -457,6 +457,302 @@ class KeePassXcFfiBindings {
       int Function(ffi.Pointer<KpxcDatabase>, ffi.Pointer<ffi.Char>,
           ffi.Pointer<ffi.Char>)>();
 
+  /// The Recycle Bin settings as JSON: `{"enabled": bool, "uuid": string|null}`.
+  ///
+  /// # Safety
+  ///
+  /// `db` must be null or a live handle returned by this library, not in use by
+  /// another call.
+  ffi.Pointer<ffi.Char> kpxc_database_recycle_bin(
+    ffi.Pointer<KpxcDatabase> db,
+  ) {
+    return _kpxc_database_recycle_bin(
+      db,
+    );
+  }
+
+  late final _kpxc_database_recycle_binPtr = _lookup<
+      ffi.NativeFunction<
+          ffi.Pointer<ffi.Char> Function(
+              ffi.Pointer<KpxcDatabase>)>>('kpxc_database_recycle_bin');
+  late final _kpxc_database_recycle_bin = _kpxc_database_recycle_binPtr
+      .asFunction<ffi.Pointer<ffi.Char> Function(ffi.Pointer<KpxcDatabase>)>();
+
+  /// Permanently deletes everything in the Recycle Bin.
+  ///
+  /// # Safety
+  ///
+  /// `db` must be null or a live handle returned by this library, not in use by
+  /// another call.
+  int kpxc_database_empty_recycle_bin(
+    ffi.Pointer<KpxcDatabase> db,
+  ) {
+    return _kpxc_database_empty_recycle_bin(
+      db,
+    );
+  }
+
+  late final _kpxc_database_empty_recycle_binPtr =
+      _lookup<ffi.NativeFunction<ffi.Int Function(ffi.Pointer<KpxcDatabase>)>>(
+          'kpxc_database_empty_recycle_bin');
+  late final _kpxc_database_empty_recycle_bin =
+      _kpxc_database_empty_recycle_binPtr
+          .asFunction<int Function(ffi.Pointer<KpxcDatabase>)>();
+
+  /// Moves an entry out of the Recycle Bin to the group it was deleted from.
+  ///
+  /// # Safety
+  ///
+  /// `db` must be null or a live handle returned by this library, not in use by
+  /// another call. `entry_uuid` must be null or a NUL-terminated string.
+  int kpxc_entry_restore(
+    ffi.Pointer<KpxcDatabase> db,
+    ffi.Pointer<ffi.Char> entry_uuid,
+  ) {
+    return _kpxc_entry_restore(
+      db,
+      entry_uuid,
+    );
+  }
+
+  late final _kpxc_entry_restorePtr = _lookup<
+      ffi.NativeFunction<
+          ffi.Int Function(ffi.Pointer<KpxcDatabase>,
+              ffi.Pointer<ffi.Char>)>>('kpxc_entry_restore');
+  late final _kpxc_entry_restore = _kpxc_entry_restorePtr.asFunction<
+      int Function(ffi.Pointer<KpxcDatabase>, ffi.Pointer<ffi.Char>)>();
+
+  /// Moves a group out of the Recycle Bin to the group it was deleted from.
+  ///
+  /// # Safety
+  ///
+  /// `db` must be null or a live handle returned by this library, not in use by
+  /// another call. `group_uuid` must be null or a NUL-terminated string.
+  int kpxc_group_restore(
+    ffi.Pointer<KpxcDatabase> db,
+    ffi.Pointer<ffi.Char> group_uuid,
+  ) {
+    return _kpxc_group_restore(
+      db,
+      group_uuid,
+    );
+  }
+
+  late final _kpxc_group_restorePtr = _lookup<
+      ffi.NativeFunction<
+          ffi.Int Function(ffi.Pointer<KpxcDatabase>,
+              ffi.Pointer<ffi.Char>)>>('kpxc_group_restore');
+  late final _kpxc_group_restore = _kpxc_group_restorePtr.asFunction<
+      int Function(ffi.Pointer<KpxcDatabase>, ffi.Pointer<ffi.Char>)>();
+
+  /// Applies a JSON array of entry changes as one edit (one history item).
+  /// See `keepassxc::EntryChange` for the shape.
+  ///
+  /// # Safety
+  ///
+  /// `db` must be null or a live handle returned by this library, not in use by
+  /// another call. `entry_uuid` and `changes_json` must each be null or a
+  /// NUL-terminated string.
+  int kpxc_entry_apply_changes(
+    ffi.Pointer<KpxcDatabase> db,
+    ffi.Pointer<ffi.Char> entry_uuid,
+    ffi.Pointer<ffi.Char> changes_json,
+  ) {
+    return _kpxc_entry_apply_changes(
+      db,
+      entry_uuid,
+      changes_json,
+    );
+  }
+
+  late final _kpxc_entry_apply_changesPtr = _lookup<
+      ffi.NativeFunction<
+          ffi.Int Function(ffi.Pointer<KpxcDatabase>, ffi.Pointer<ffi.Char>,
+              ffi.Pointer<ffi.Char>)>>('kpxc_entry_apply_changes');
+  late final _kpxc_entry_apply_changes =
+      _kpxc_entry_apply_changesPtr.asFunction<
+          int Function(ffi.Pointer<KpxcDatabase>, ffi.Pointer<ffi.Char>,
+              ffi.Pointer<ffi.Char>)>();
+
+  /// An entry's previous versions as JSON, newest first.
+  ///
+  /// # Safety
+  ///
+  /// `db` must be null or a live handle returned by this library, not in use by
+  /// another call. `entry_uuid` must be null or a NUL-terminated string.
+  ffi.Pointer<ffi.Char> kpxc_entry_history(
+    ffi.Pointer<KpxcDatabase> db,
+    ffi.Pointer<ffi.Char> entry_uuid,
+  ) {
+    return _kpxc_entry_history(
+      db,
+      entry_uuid,
+    );
+  }
+
+  late final _kpxc_entry_historyPtr = _lookup<
+      ffi.NativeFunction<
+          ffi.Pointer<ffi.Char> Function(ffi.Pointer<KpxcDatabase>,
+              ffi.Pointer<ffi.Char>)>>('kpxc_entry_history');
+  late final _kpxc_entry_history = _kpxc_entry_historyPtr.asFunction<
+      ffi.Pointer<ffi.Char> Function(
+          ffi.Pointer<KpxcDatabase>, ffi.Pointer<ffi.Char>)>();
+
+  /// Makes an entry match its history item `index` (newest first) again.
+  ///
+  /// # Safety
+  ///
+  /// `db` must be null or a live handle returned by this library, not in use by
+  /// another call. `entry_uuid` must be null or a NUL-terminated string.
+  int kpxc_entry_restore_version(
+    ffi.Pointer<KpxcDatabase> db,
+    ffi.Pointer<ffi.Char> entry_uuid,
+    int index,
+  ) {
+    return _kpxc_entry_restore_version(
+      db,
+      entry_uuid,
+      index,
+    );
+  }
+
+  late final _kpxc_entry_restore_versionPtr = _lookup<
+      ffi.NativeFunction<
+          ffi.Int Function(ffi.Pointer<KpxcDatabase>, ffi.Pointer<ffi.Char>,
+              ffi.UintPtr)>>('kpxc_entry_restore_version');
+  late final _kpxc_entry_restore_version =
+      _kpxc_entry_restore_versionPtr.asFunction<
+          int Function(
+              ffi.Pointer<KpxcDatabase>, ffi.Pointer<ffi.Char>, int)>();
+
+  /// Reads an attachment. Returns its bytes and writes their count to
+  /// `out_len`, or returns null if the entry or attachment does not exist. An
+  /// empty attachment returns a non-null pointer with a length of zero. Free
+  /// the buffer with `kpxc_bytes_free`.
+  ///
+  /// # Safety
+  ///
+  /// `db` must be null or a live handle returned by this library, not in use by
+  /// another call. `entry_uuid` and `name` must each be null or a
+  /// NUL-terminated string. `out_len` must be null or point to writable memory.
+  ffi.Pointer<ffi.Uint8> kpxc_entry_attachment_get(
+    ffi.Pointer<KpxcDatabase> db,
+    ffi.Pointer<ffi.Char> entry_uuid,
+    ffi.Pointer<ffi.Char> name,
+    ffi.Pointer<ffi.UintPtr> out_len,
+  ) {
+    return _kpxc_entry_attachment_get(
+      db,
+      entry_uuid,
+      name,
+      out_len,
+    );
+  }
+
+  late final _kpxc_entry_attachment_getPtr = _lookup<
+      ffi.NativeFunction<
+          ffi.Pointer<ffi.Uint8> Function(
+              ffi.Pointer<KpxcDatabase>,
+              ffi.Pointer<ffi.Char>,
+              ffi.Pointer<ffi.Char>,
+              ffi.Pointer<ffi.UintPtr>)>>('kpxc_entry_attachment_get');
+  late final _kpxc_entry_attachment_get =
+      _kpxc_entry_attachment_getPtr.asFunction<
+          ffi.Pointer<ffi.Uint8> Function(
+              ffi.Pointer<KpxcDatabase>,
+              ffi.Pointer<ffi.Char>,
+              ffi.Pointer<ffi.Char>,
+              ffi.Pointer<ffi.UintPtr>)>();
+
+  /// Frees a buffer returned by `kpxc_entry_attachment_get`, overwriting it
+  /// with zeros first.
+  ///
+  /// # Safety
+  ///
+  /// `ptr` must be null or a buffer returned by this library with the `len` it
+  /// reported, not already freed.
+  void kpxc_bytes_free(
+    ffi.Pointer<ffi.Uint8> ptr,
+    int len,
+  ) {
+    return _kpxc_bytes_free(
+      ptr,
+      len,
+    );
+  }
+
+  late final _kpxc_bytes_freePtr = _lookup<
+      ffi.NativeFunction<
+          ffi.Void Function(
+              ffi.Pointer<ffi.Uint8>, ffi.UintPtr)>>('kpxc_bytes_free');
+  late final _kpxc_bytes_free = _kpxc_bytes_freePtr
+      .asFunction<void Function(ffi.Pointer<ffi.Uint8>, int)>();
+
+  /// Adds an attachment, or replaces one with the same name.
+  ///
+  /// # Safety
+  ///
+  /// `db` must be null or a live handle returned by this library, not in use by
+  /// another call. `entry_uuid` and `name` must each be null or a
+  /// NUL-terminated string. `data` must point to `len` readable bytes, or be
+  /// null when `len` is zero.
+  int kpxc_entry_attachment_set(
+    ffi.Pointer<KpxcDatabase> db,
+    ffi.Pointer<ffi.Char> entry_uuid,
+    ffi.Pointer<ffi.Char> name,
+    ffi.Pointer<ffi.Uint8> data,
+    int len,
+  ) {
+    return _kpxc_entry_attachment_set(
+      db,
+      entry_uuid,
+      name,
+      data,
+      len,
+    );
+  }
+
+  late final _kpxc_entry_attachment_setPtr = _lookup<
+      ffi.NativeFunction<
+          ffi.Int Function(
+              ffi.Pointer<KpxcDatabase>,
+              ffi.Pointer<ffi.Char>,
+              ffi.Pointer<ffi.Char>,
+              ffi.Pointer<ffi.Uint8>,
+              ffi.UintPtr)>>('kpxc_entry_attachment_set');
+  late final _kpxc_entry_attachment_set =
+      _kpxc_entry_attachment_setPtr.asFunction<
+          int Function(ffi.Pointer<KpxcDatabase>, ffi.Pointer<ffi.Char>,
+              ffi.Pointer<ffi.Char>, ffi.Pointer<ffi.Uint8>, int)>();
+
+  /// Removes an attachment.
+  ///
+  /// # Safety
+  ///
+  /// `db` must be null or a live handle returned by this library, not in use by
+  /// another call. `entry_uuid` and `name` must each be null or a
+  /// NUL-terminated string.
+  int kpxc_entry_attachment_remove(
+    ffi.Pointer<KpxcDatabase> db,
+    ffi.Pointer<ffi.Char> entry_uuid,
+    ffi.Pointer<ffi.Char> name,
+  ) {
+    return _kpxc_entry_attachment_remove(
+      db,
+      entry_uuid,
+      name,
+    );
+  }
+
+  late final _kpxc_entry_attachment_removePtr = _lookup<
+      ffi.NativeFunction<
+          ffi.Int Function(ffi.Pointer<KpxcDatabase>, ffi.Pointer<ffi.Char>,
+              ffi.Pointer<ffi.Char>)>>('kpxc_entry_attachment_remove');
+  late final _kpxc_entry_attachment_remove =
+      _kpxc_entry_attachment_removePtr.asFunction<
+          int Function(ffi.Pointer<KpxcDatabase>, ffi.Pointer<ffi.Char>,
+              ffi.Pointer<ffi.Char>)>();
+
   /// # Safety
   ///
   /// `db` must be null or a handle returned by this library that has not been
@@ -1016,3 +1312,5 @@ const int KPXC_ERR_PARSE = -9;
 const int KPXC_ERR_PANIC = -10;
 
 const int KPXC_ERR_RECYCLE_BIN_DISABLED = -11;
+
+const int KPXC_ERR_INVALID_EDIT = -12;

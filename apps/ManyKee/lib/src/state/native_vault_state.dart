@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:keepass_flutter/keepass_flutter.dart';
+import 'package:flutter/foundation.dart' show protected;
 import 'package:keepass_ui/keepass_ui.dart';
 
 import 'atomic_file_write.dart';
@@ -270,17 +271,62 @@ class NativeVaultState extends ManyKeeVaultState {
     String entryUuid,
     Map<String, String?> fields, {
     Set<String> protectedFields = const <String>{},
-  }) async {
-    final databaseHandle = _requireHandle();
-    for (final field in fields.entries) {
-      await _api.setEntryField(
-        databaseHandle,
-        entryUuid,
-        field.key,
-        field.value ?? '',
-        isProtected: protectedFields.contains(field.key),
-      );
-    }
+  }) {
+    return changeEntry(entryUuid, <EntryChange>[
+      for (final field in fields.entries)
+        EntryChange.setField(
+          field.key,
+          field.value ?? '',
+          protected: protectedFields.contains(field.key),
+        ),
+    ]);
+  }
+
+  @override
+  Future<void> changeEntry(String entryUuid, List<EntryChange> changes) async {
+    if (changes.isEmpty) return;
+    await _api.applyEntryChanges(
+      _requireHandle(),
+      entryUuid,
+      <Map<String, Object?>>[for (final change in changes) change.toJson()],
+    );
+    await _afterEntryEdit(entryUuid);
+  }
+
+  @override
+  Future<List<EntryVersion>> entryHistory(String entryUuid) async {
+    final versions = await _api.entryHistory(_requireHandle(), entryUuid);
+    return versions.map(EntryVersion.fromMap).toList();
+  }
+
+  @override
+  Future<void> restoreEntryVersion(String entryUuid, int index) async {
+    await _api.restoreEntryVersion(_requireHandle(), entryUuid, index);
+    await _afterEntryEdit(entryUuid);
+  }
+
+  @override
+  Future<Uint8List?> readAttachment(String entryUuid, String name) {
+    return _api.readAttachment(_requireHandle(), entryUuid, name);
+  }
+
+  @override
+  Future<void> setAttachment(
+    String entryUuid,
+    String name,
+    List<int> bytes,
+  ) async {
+    await _api.setAttachment(_requireHandle(), entryUuid, name, bytes);
+    await _afterEntryEdit(entryUuid);
+  }
+
+  @override
+  Future<void> removeAttachment(String entryUuid, String name) async {
+    await _api.removeAttachment(_requireHandle(), entryUuid, name);
+    await _afterEntryEdit(entryUuid);
+  }
+
+  Future<void> _afterEntryEdit(String entryUuid) async {
     await refreshSelectedGroupUsing(
       selectGroup,
       loadRootEntries: _loadRootEntries,
@@ -291,12 +337,63 @@ class NativeVaultState extends ManyKeeVaultState {
   }
 
   @override
-  Future<void> deleteEntry(String entryUuid) async {
-    await _api.deleteEntry(_requireHandle(), entryUuid);
-    await refreshSelectedGroupUsing(
+  Future<void> deleteEntryPermanently(String entryUuid) async {
+    await _api.deleteEntryPermanently(_requireHandle(), entryUuid);
+    await _afterTreeChange();
+  }
+
+  @override
+  Future<void> deleteGroupPermanently(String groupUuid) async {
+    await _api.deleteGroupPermanently(_requireHandle(), groupUuid);
+    await _afterTreeChange();
+  }
+
+  @override
+  Future<void> restoreEntry(String entryUuid) async {
+    await _api.restoreEntry(_requireHandle(), entryUuid);
+    await _afterTreeChange();
+  }
+
+  @override
+  Future<void> restoreGroup(String groupUuid) async {
+    await _api.restoreGroup(_requireHandle(), groupUuid);
+    await _afterTreeChange();
+  }
+
+  @override
+  Future<void> emptyRecycleBin() async {
+    await _api.emptyRecycleBin(_requireHandle());
+    await _afterTreeChange();
+  }
+
+  @override
+  @protected
+  Future<Map<String, dynamic>> fetchRecycleBin() {
+    return _api.recycleBinInfo(_requireHandle());
+  }
+
+  Future<void> _afterTreeChange() async {
+    await refreshGroupTreeUsing(
+      _api.listGroups,
       selectGroup,
       loadRootEntries: _loadRootEntries,
     );
+    if (selectedGroup == null) await _loadRootEntries();
+    _scheduleCacheRefresh();
+    markDirty();
+  }
+
+  @override
+  Future<void> deleteEntry(String entryUuid) async {
+    await _api.deleteEntry(_requireHandle(), entryUuid);
+    // The first delete creates the Recycle Bin, so reload the group tree,
+    // not just the open group.
+    await refreshGroupTreeUsing(
+      _api.listGroups,
+      selectGroup,
+      loadRootEntries: _loadRootEntries,
+    );
+    if (selectedGroup == null) await _loadRootEntries();
     _scheduleCacheRefresh();
     markDirty();
   }

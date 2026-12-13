@@ -13,7 +13,24 @@ Map<String, dynamic> normalizeEntryFieldsPayload(
     'protected': (payload['protected'] as Map?)?.cast<String, dynamic>() ??
         <String, dynamic>{},
     'Tags': _normalizeTags(payload['tags']),
+    'expires': payload['expires'] as String?,
+    'attachments': _attachments(payload['attachments']),
   };
+}
+
+/// Attachment names and sizes: `[{"name": String, "size": int}]`.
+List<Map<String, dynamic>> _attachments(dynamic raw) {
+  if (raw is! List) return const <Map<String, dynamic>>[];
+  return raw
+      .whereType<Map>()
+      .map(
+        (item) => <String, dynamic>{
+          'name': item['name'].toString(),
+          // dartify() yields doubles under dart2wasm.
+          'size': (item['size'] as num?)?.toInt() ?? 0,
+        },
+      )
+      .toList(growable: false);
 }
 
 Map<String, dynamic> _safeCustomData(dynamic raw) {

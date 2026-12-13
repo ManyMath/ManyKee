@@ -36,6 +36,8 @@ class EntryDetail extends HookConsumerWidget {
     'Tags',
     'protected',
     'custom_data',
+    'expires',
+    'attachments',
   };
 
   @override

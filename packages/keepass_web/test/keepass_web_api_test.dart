@@ -20,4 +20,27 @@ void main() {
     expect(normalized['custom_data'], isNot(contains('otp')));
     expect(normalized['Tags'], <String>['work', 'favorite', 'personal', '2fa']);
   });
+
+  test('entry payload normalization carries expiry and attachments', () {
+    final normalized = normalizeEntryFieldsPayload(<String, dynamic>{
+      'fields': <String, dynamic>{'Title': 'Card'},
+      'protected': <String, dynamic>{'Title': false},
+      'tags': <dynamic>[],
+      'expires': '2027-01-31T12:00:00Z',
+      'attachments': <dynamic>[
+        <String, dynamic>{'name': 'scan.pdf', 'size': 2048.0},
+      ],
+    });
+
+    expect(normalized['expires'], '2027-01-31T12:00:00Z');
+    expect(normalized['attachments'], <Map<String, dynamic>>[
+      <String, dynamic>{'name': 'scan.pdf', 'size': 2048},
+    ]);
+
+    final bare = normalizeEntryFieldsPayload(<String, dynamic>{
+      'fields': <String, dynamic>{'Title': 'Plain'},
+    });
+    expect(bare['expires'], isNull);
+    expect(bare['attachments'], isEmpty);
+  });
 }

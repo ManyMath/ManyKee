@@ -19,6 +19,7 @@ pub const KPXC_ERR_INVALID_UTF8: c_int = -8;
 pub const KPXC_ERR_PARSE: c_int = -9;
 pub const KPXC_ERR_PANIC: c_int = -10;
 pub const KPXC_ERR_RECYCLE_BIN_DISABLED: c_int = -11;
+pub const KPXC_ERR_INVALID_EDIT: c_int = -12;
 
 thread_local! {
  static LAST_ERROR: RefCell<Option<CString>> = const { RefCell::new(None) };
@@ -44,6 +45,7 @@ pub(crate) fn set_error_from_kpxc(e: &KeePassXcError) -> c_int {
         KeePassXcError::Save(_) => KPXC_ERR_SAVE,
         KeePassXcError::EntryNotFound(_) | KeePassXcError::GroupNotFound(_) => KPXC_ERR_NOT_FOUND,
         KeePassXcError::RecycleBinDisabled => KPXC_ERR_RECYCLE_BIN_DISABLED,
+        KeePassXcError::InvalidEdit(_) => KPXC_ERR_INVALID_EDIT,
         KeePassXcError::Io(_) => KPXC_ERR_IO,
         KeePassXcError::Merge(_) => KPXC_ERR_MERGE,
         KeePassXcError::ChallengeResponse(_) => KPXC_ERR_YUBIKEY,

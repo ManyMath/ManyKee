@@ -1,4 +1,8 @@
 import 'dart:convert';
+import 'dart:ffi';
+import 'dart:typed_data';
+
+import 'package:ffi/ffi.dart';
 
 import 'database.dart';
 import 'error.dart';
@@ -131,6 +135,133 @@ class Entry {
       );
     } finally {
       freeNativeString(uuidPtr);
+    }
+  }
+
+  /// Moves this entry out of the Recycle Bin to the group it was deleted
+  /// from, or the root group if that is gone.
+  void restore() {
+    final uuidPtr = toNativeString(uuid);
+    try {
+      KeePassError.checkResult(
+        bindings.kpxc_entry_restore(_db.handle, uuidPtr),
+        'Failed to restore entry',
+      );
+    } finally {
+      freeNativeString(uuidPtr);
+    }
+  }
+
+  /// Applies [changes] as one edit, recording one history item. Each change
+  /// is a map with an `op` of `set_field`, `set_protected`, `remove_field`,
+  /// `rename_field` or `set_expiry`; see `keepassxc::EntryChange`.
+  void applyChanges(List<Map<String, Object?>> changes) {
+    final uuidPtr = toNativeString(uuid);
+    final changesPtr = toNativeString(json.encode(changes));
+    try {
+      KeePassError.checkResult(
+        bindings.kpxc_entry_apply_changes(_db.handle, uuidPtr, changesPtr),
+        'Failed to change entry',
+      );
+    } finally {
+      freeNativeString(uuidPtr);
+      freeNativeString(changesPtr);
+    }
+  }
+
+  /// Previous versions, newest first: `index`, `modified`, `title`,
+  /// `username` and the names of the fields the next version `changed`.
+  List<Map<String, dynamic>> history() {
+    final uuidPtr = toNativeString(uuid);
+    try {
+      final jsonStr = readAndFreeStringOrThrow(
+        bindings.kpxc_entry_history(_db.handle, uuidPtr),
+        'Failed to read entry history',
+      );
+      return (json.decode(jsonStr) as List<dynamic>)
+          .map((item) => Map<String, dynamic>.from(item as Map))
+          .toList();
+    } finally {
+      freeNativeString(uuidPtr);
+    }
+  }
+
+  /// Makes this entry match its previous version [index] (newest first).
+  void restoreVersion(int index) {
+    final uuidPtr = toNativeString(uuid);
+    try {
+      KeePassError.checkResult(
+        bindings.kpxc_entry_restore_version(_db.handle, uuidPtr, index),
+        'Failed to restore version',
+      );
+    } finally {
+      freeNativeString(uuidPtr);
+    }
+  }
+
+  /// The contents of the attachment [name], or null if there is none.
+  Uint8List? readAttachment(String name) {
+    final uuidPtr = toNativeString(uuid);
+    final namePtr = toNativeString(name);
+    final lenPtr = calloc<UintPtr>();
+    try {
+      final data = bindings.kpxc_entry_attachment_get(
+        _db.handle,
+        uuidPtr,
+        namePtr,
+        lenPtr,
+      );
+      if (data == nullptr) return null;
+      final length = lenPtr.value;
+      try {
+        return Uint8List.fromList(data.asTypedList(length));
+      } finally {
+        bindings.kpxc_bytes_free(data, length);
+      }
+    } finally {
+      freeNativeString(uuidPtr);
+      freeNativeString(namePtr);
+      calloc.free(lenPtr);
+    }
+  }
+
+  /// Adds the attachment [name], or replaces one with that name.
+  void setAttachment(String name, List<int> bytes) {
+    final uuidPtr = toNativeString(uuid);
+    final namePtr = toNativeString(name);
+    final data = malloc<Uint8>(bytes.isEmpty ? 1 : bytes.length);
+    try {
+      data.asTypedList(bytes.length).setAll(0, bytes);
+      KeePassError.checkResult(
+        bindings.kpxc_entry_attachment_set(
+          _db.handle,
+          uuidPtr,
+          namePtr,
+          data,
+          bytes.length,
+        ),
+        'Failed to add attachment',
+      );
+    } finally {
+      data.asTypedList(bytes.length).fillRange(0, bytes.length, 0);
+      malloc.free(data);
+      freeNativeString(uuidPtr);
+      freeNativeString(namePtr);
+    }
+  }
+
+  /// Removes the attachment [name].
+  void removeAttachment(String name) {
+    final uuidPtr = toNativeString(uuid);
+    final namePtr = toNativeString(name);
+    try {
+      KeePassError.checkResult(
+        bindings.kpxc_entry_attachment_remove(_db.handle, uuidPtr, namePtr),
+        'Failed to remove attachment',
+      );
+    } finally {
+      freeNativeString(uuidPtr);
+      freeNativeString(namePtr);
     }
   }
 

@@ -1,4 +1,7 @@
-use crate::{fields, Entry, EntryReadFields, EntryTotp, Group, MergeResult};
+use crate::{
+    entry_expiry, fields, format_time, AttachmentInfo, Entry, EntryReadFields, EntryTotp, Group,
+    MergeResult,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -25,6 +28,9 @@ pub struct EntryInfo {
     pub url: String,
     /// Protection status for the three fields allowed in list summaries.
     pub protected: BTreeMap<String, bool>,
+    /// When the entry expires (`YYYY-MM-DDTHH:MM:SSZ`), if it is set to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires: Option<String>,
 }
 
 impl From<&Entry> for EntryInfo {
@@ -42,6 +48,7 @@ impl From<&Entry> for EntryInfo {
                 (fields::USERNAME.to_string(), username_protected),
                 (fields::URL.to_string(), url_protected),
             ]),
+            expires: entry_expiry(entry).map(format_time),
         }
     }
 }
@@ -64,6 +71,10 @@ pub struct EntryFields {
     /// Whether each `fields` entry is KDBX-protected, keyed the same as `fields`.
     pub protected: BTreeMap<String, bool>,
     pub tags: Vec<String>,
+    /// When the entry expires (`YYYY-MM-DDTHH:MM:SSZ`), or null.
+    pub expires: Option<String>,
+    /// Attachment names and sizes.
+    pub attachments: Vec<AttachmentInfo>,
 }
 
 impl From<EntryReadFields> for EntryFields {
@@ -73,6 +84,8 @@ impl From<EntryReadFields> for EntryFields {
             custom_data: fields.custom_data,
             protected: fields.protected,
             tags: fields.tags,
+            expires: fields.expires,
+            attachments: fields.attachments,
         }
     }
 }
@@ -111,6 +124,23 @@ mod tests {
         assert!(!serialized.contains("Password"));
         assert!(!serialized.contains("Notes"));
         assert!(!serialized.contains("Custom"));
+    }
+
+    #[test]
+    fn entry_info_carries_the_expiry_only_when_set() {
+        let mut entry = Entry::new();
+        entry.set_field(fields::TITLE, "Card", false);
+        let json = serde_json::to_value(EntryInfo::from(&entry)).unwrap();
+        assert!(json.get("expires").is_none());
+
+        entry.times.expiry = Some(crate::entry_edit::parse_time("2026-03-01T09:30:00Z").unwrap());
+        entry.times.expires = Some(true);
+        let json = serde_json::to_value(EntryInfo::from(&entry)).unwrap();
+        assert_eq!(json["expires"], "2026-03-01T09:30:00Z");
+
+        // An expiry time with Expires off does not count.
+        entry.times.expires = Some(false);
+        assert_eq!(EntryInfo::from(&entry).expires, None);
     }
 }
 

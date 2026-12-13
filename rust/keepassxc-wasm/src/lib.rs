@@ -12,6 +12,7 @@ use keepassxc::{
     read_entry_totp_at, rename_group as rename_group_in_db, save_bytes,
     serialization::{EntryFields, EntryInfo, GroupInfo, MergeInfo, TotpInfo},
     update_entry, Database, DatabaseConfig, Entry, EntryExt, EntryFieldExt, GroupExt,
+    KeePassXcError,
 };
 use serde_json::json;
 use wasm_bindgen::prelude::*;
@@ -482,6 +483,185 @@ pub fn move_group(handle: u32, group_uuid: &str, target_parent_uuid: &str) -> Re
     })
 }
 
+/// Maps a core error to the `{code, message}` JSON the worker forwards.
+fn core_err(error: KeePassXcError, fallback_code: &str) -> JsValue {
+    let code = match error {
+        KeePassXcError::EntryNotFound(_) | KeePassXcError::GroupNotFound(_) => "NOT_FOUND",
+        KeePassXcError::InvalidEdit(_) => "INVALID_EDIT",
+        KeePassXcError::RecycleBinDisabled => "RECYCLE_BIN_DISABLED",
+        KeePassXcError::Parse(_) => "PARSE_ERROR",
+        _ => fallback_code,
+    };
+    err_json(code, &error.to_string())
+}
+
+fn to_json<T: serde::Serialize>(value: &T) -> Result<String, JsValue> {
+    serde_json::to_string(value).map_err(|e| err_json("JSON_ERROR", &e.to_string()))
+}
+
+/// Permanently deletes an entry, recording it in DeletedObjects.
+#[wasm_bindgen]
+pub fn delete_entry_permanently(handle: u32, entry_uuid: &str) -> Result<(), JsValue> {
+    catch_unwind_result(|| {
+        let entry_uuid = parse_uuid(entry_uuid, "entry")?;
+        with_database_mut(handle, |db| {
+            delete_entry_from_db(db, entry_uuid, false).map_err(|e| core_err(e, "DELETE_ERROR"))
+        })?
+    })
+}
+
+/// Permanently deletes a group and everything in it.
+#[wasm_bindgen]
+pub fn delete_group_permanently(handle: u32, group_uuid: &str) -> Result<(), JsValue> {
+    catch_unwind_result(|| {
+        let group_uuid = parse_uuid(group_uuid, "group")?;
+        with_database_mut(handle, |db| {
+            delete_group_from_db(db, group_uuid, false).map_err(|e| core_err(e, "DELETE_ERROR"))
+        })?
+    })
+}
+
+/// The Recycle Bin settings: `{"enabled": bool, "uuid": string|null}`.
+#[wasm_bindgen]
+pub fn recycle_bin_info(handle: u32) -> Result<String, JsValue> {
+    catch_unwind_result(|| with_database(handle, |db| to_json(&keepassxc::recycle_bin_info(db)))?)
+}
+
+/// Permanently deletes everything in the Recycle Bin.
+#[wasm_bindgen]
+pub fn empty_recycle_bin(handle: u32) -> Result<(), JsValue> {
+    catch_unwind_result(|| {
+        with_database_mut(handle, |db| {
+            keepassxc::empty_recycle_bin(db)
+                .map(|_| ())
+                .map_err(|e| core_err(e, "DELETE_ERROR"))
+        })?
+    })
+}
+
+/// Moves an entry out of the Recycle Bin to where it was deleted from.
+#[wasm_bindgen]
+pub fn restore_entry(handle: u32, entry_uuid: &str) -> Result<(), JsValue> {
+    catch_unwind_result(|| {
+        let entry_uuid = parse_uuid(entry_uuid, "entry")?;
+        with_database_mut(handle, |db| {
+            keepassxc::restore_entry(db, entry_uuid)
+                .map(|_| ())
+                .map_err(|e| core_err(e, "MOVE_ERROR"))
+        })?
+    })
+}
+
+/// Moves a group out of the Recycle Bin to where it was deleted from.
+#[wasm_bindgen]
+pub fn restore_group(handle: u32, group_uuid: &str) -> Result<(), JsValue> {
+    catch_unwind_result(|| {
+        let group_uuid = parse_uuid(group_uuid, "group")?;
+        with_database_mut(handle, |db| {
+            keepassxc::restore_group(db, group_uuid)
+                .map(|_| ())
+                .map_err(|e| core_err(e, "MOVE_ERROR"))
+        })?
+    })
+}
+
+/// Applies a JSON array of entry changes as one edit. See
+/// `keepassxc::EntryChange` for the shape.
+#[wasm_bindgen]
+pub fn apply_entry_changes(handle: u32, entry_uuid: &str, changes: &str) -> Result<(), JsValue> {
+    let changes = changes.to_string();
+    catch_unwind_result(|| {
+        let entry_uuid = parse_uuid(entry_uuid, "entry")?;
+        let changes =
+            keepassxc::parse_entry_changes(&changes).map_err(|e| core_err(e, "PARSE_ERROR"))?;
+        with_database_mut(handle, |db| {
+            let meta = db.meta.clone();
+            keepassxc::apply_entry_changes(&mut db.root, entry_uuid, &meta, &changes)
+                .map_err(|e| core_err(e, "UPDATE_ERROR"))
+        })?
+    })
+}
+
+/// An entry's previous versions as JSON, newest first.
+#[wasm_bindgen]
+pub fn entry_history(handle: u32, entry_uuid: &str) -> Result<String, JsValue> {
+    let uuid_owned = entry_uuid.to_string();
+    catch_unwind_result(|| {
+        with_database(handle, |db| {
+            let entry = find_entry(&db.root, &uuid_owned).ok_or_else(|| {
+                err_json("NOT_FOUND", &format!("Entry not found: {}", uuid_owned))
+            })?;
+            to_json(&keepassxc::entry_history(entry))
+        })?
+    })
+}
+
+/// Makes an entry match its history item `index` (newest first) again.
+#[wasm_bindgen]
+pub fn restore_entry_version(handle: u32, entry_uuid: &str, index: u32) -> Result<(), JsValue> {
+    catch_unwind_result(|| {
+        let entry_uuid = parse_uuid(entry_uuid, "entry")?;
+        with_database_mut(handle, |db| {
+            let meta = db.meta.clone();
+            keepassxc::restore_entry_version(&mut db.root, entry_uuid, &meta, index as usize)
+                .map_err(|e| core_err(e, "UPDATE_ERROR"))
+        })?
+    })
+}
+
+/// Reads an attachment's contents, hex encoded like `save_db`'s result, since
+/// worker results cross to Dart as strings.
+#[wasm_bindgen]
+pub fn read_attachment(handle: u32, entry_uuid: &str, name: &str) -> Result<String, JsValue> {
+    let uuid_owned = entry_uuid.to_string();
+    let name = name.to_string();
+    catch_unwind_result(|| {
+        with_database(handle, |db| {
+            let entry = find_entry(&db.root, &uuid_owned).ok_or_else(|| {
+                err_json("NOT_FOUND", &format!("Entry not found: {}", uuid_owned))
+            })?;
+            keepassxc::read_attachment(entry, &name)
+                .map(Zeroizing::new)
+                .map(|data| hex::encode(data.as_slice()))
+                .ok_or_else(|| err_json("NOT_FOUND", "Attachment not found"))
+        })?
+    })
+}
+
+/// Adds an attachment, or replaces one with the same name.
+#[wasm_bindgen]
+pub fn set_attachment(
+    handle: u32,
+    entry_uuid: &str,
+    name: &str,
+    data: &[u8],
+) -> Result<(), JsValue> {
+    let name = name.to_string();
+    let data = data.to_vec();
+    catch_unwind_result(|| {
+        let entry_uuid = parse_uuid(entry_uuid, "entry")?;
+        with_database_mut(handle, |db| {
+            let meta = db.meta.clone();
+            keepassxc::set_attachment(&mut db.root, entry_uuid, &meta, &name, data)
+                .map_err(|e| core_err(e, "UPDATE_ERROR"))
+        })?
+    })
+}
+
+/// Removes an attachment.
+#[wasm_bindgen]
+pub fn remove_attachment(handle: u32, entry_uuid: &str, name: &str) -> Result<(), JsValue> {
+    let name = name.to_string();
+    catch_unwind_result(|| {
+        let entry_uuid = parse_uuid(entry_uuid, "entry")?;
+        with_database_mut(handle, |db| {
+            let meta = db.meta.clone();
+            keepassxc::remove_attachment(&mut db.root, entry_uuid, &meta, &name)
+                .map_err(|e| core_err(e, "UPDATE_ERROR"))
+        })?
+    })
+}
+
 #[wasm_bindgen]
 pub fn save_db(
     handle: u32,
@@ -915,5 +1095,109 @@ mod tests {
 
         close_db(handle_a).unwrap();
         close_db(handle_b).unwrap();
+    }
+
+    #[test]
+    fn recycle_bin_restore_and_empty_through_wasm() {
+        let created: serde_json::Value = serde_json::from_str(&create_db().unwrap()).unwrap();
+        let handle = created["handle"].as_u64().unwrap() as u32;
+        let group: serde_json::Value =
+            serde_json::from_str(&create_group(handle, "", "Mail").unwrap()).unwrap();
+        let group_uuid = group["uuid"].as_str().unwrap().to_string();
+        let keep: serde_json::Value =
+            serde_json::from_str(&create_entry(handle, &group_uuid, "Keep").unwrap()).unwrap();
+        let keep_uuid = keep["uuid"].as_str().unwrap().to_string();
+        let gone: serde_json::Value =
+            serde_json::from_str(&create_entry(handle, &group_uuid, "Gone").unwrap()).unwrap();
+        let gone_uuid = gone["uuid"].as_str().unwrap().to_string();
+
+        delete_entry(handle, &keep_uuid).unwrap();
+        delete_entry(handle, &gone_uuid).unwrap();
+        let info: serde_json::Value =
+            serde_json::from_str(&recycle_bin_info(handle).unwrap()).unwrap();
+        assert_eq!(info["enabled"], true);
+        let bin_uuid = info["uuid"].as_str().unwrap().to_string();
+
+        restore_entry(handle, &keep_uuid).unwrap();
+        let in_mail: Vec<serde_json::Value> =
+            serde_json::from_str(&list_entries(handle, &group_uuid).unwrap()).unwrap();
+        assert_eq!(in_mail.len(), 1);
+        assert_eq!(in_mail[0]["uuid"], keep_uuid);
+
+        empty_recycle_bin(handle).unwrap();
+        let in_bin: Vec<serde_json::Value> =
+            serde_json::from_str(&list_entries(handle, &bin_uuid).unwrap()).unwrap();
+        assert!(in_bin.is_empty());
+
+        delete_entry_permanently(handle, &keep_uuid).unwrap();
+        delete_group_permanently(handle, &group_uuid).unwrap();
+        let in_bin: Vec<serde_json::Value> =
+            serde_json::from_str(&list_entries(handle, &bin_uuid).unwrap()).unwrap();
+        assert!(in_bin.is_empty());
+        close_db(handle).unwrap();
+    }
+
+    #[test]
+    fn changes_history_attachments_and_expiry_through_wasm() {
+        let handle = open_test_handle();
+        let entries: Vec<serde_json::Value> =
+            serde_json::from_str(&list_entries(handle, "").unwrap()).unwrap();
+        let uuid = entries[0]["uuid"].as_str().unwrap().to_string();
+
+        apply_entry_changes(
+            handle,
+            &uuid,
+            r#"[{"op":"set_field","name":"PIN","value":"1234","protected":true},
+                {"op":"set_expiry","expires":"2026-02-01T08:00:00Z"}]"#,
+        )
+        .unwrap();
+        set_attachment(handle, &uuid, "notes.txt", b"hello").unwrap();
+
+        let fields: serde_json::Value =
+            serde_json::from_str(&read_entry_fields(handle, &uuid).unwrap()).unwrap();
+        assert_eq!(fields["fields"]["PIN"], "");
+        assert_eq!(fields["protected"]["PIN"], true);
+        assert_eq!(fields["expires"], "2026-02-01T08:00:00Z");
+        assert_eq!(
+            fields["attachments"],
+            serde_json::json!([{"name": "notes.txt", "size": 5}])
+        );
+        let listed: Vec<serde_json::Value> =
+            serde_json::from_str(&list_entries(handle, "").unwrap()).unwrap();
+        assert_eq!(listed[0]["expires"], "2026-02-01T08:00:00Z");
+        assert_eq!(
+            read_attachment(handle, &uuid, "notes.txt").unwrap(),
+            hex::encode(b"hello")
+        );
+
+        let history: Vec<serde_json::Value> =
+            serde_json::from_str(&entry_history(handle, &uuid).unwrap()).unwrap();
+        assert_eq!(history.len(), 2);
+        assert_eq!(history[0]["changed"], serde_json::json!(["notes.txt"]));
+
+        restore_entry_version(handle, &uuid, 1).unwrap();
+        let fields: serde_json::Value =
+            serde_json::from_str(&read_entry_fields(handle, &uuid).unwrap()).unwrap();
+        assert!(fields["fields"].get("PIN").is_none());
+        assert!(fields["expires"].is_null());
+        assert_eq!(fields["attachments"], serde_json::json!([]));
+
+        remove_attachment_missing_is_an_error(handle, &uuid);
+        close_db(handle).unwrap();
+    }
+
+    fn remove_attachment_missing_is_an_error(handle: u32, uuid: &str) {
+        // Errors cross as JsValue, which only works on wasm targets; check
+        // the core result directly instead.
+        let result = with_database_mut(handle, |db| {
+            let meta = db.meta.clone();
+            keepassxc::remove_attachment(
+                &mut db.root,
+                uuid::Uuid::parse_str(uuid).unwrap(),
+                &meta,
+                "missing",
+            )
+        });
+        assert!(matches!(result, Ok(Err(KeePassXcError::InvalidEdit(_)))));
     }
 }

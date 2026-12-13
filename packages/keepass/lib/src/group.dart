@@ -155,6 +155,20 @@ class Group {
     }
   }
 
+  /// Moves this group out of the Recycle Bin to the group it was deleted
+  /// from, or the root group if that is gone.
+  void restore() {
+    final uuidPtr = toNativeString(uuid);
+    try {
+      KeePassError.checkResult(
+        bindings.kpxc_group_restore(_db.handle, uuidPtr),
+        'Failed to restore group',
+      );
+    } finally {
+      freeNativeString(uuidPtr);
+    }
+  }
+
   @override
   String toString() => 'Group($uuid)';
 }

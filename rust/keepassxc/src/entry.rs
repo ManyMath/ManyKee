@@ -41,6 +41,10 @@ pub struct EntryReadFields {
     pub protected: BTreeMap<String, bool>,
     /// Tags assigned directly to the entry.
     pub tags: Vec<String>,
+    /// When the entry expires (`YYYY-MM-DDTHH:MM:SSZ`), if it is set to.
+    pub expires: Option<String>,
+    /// Attachment names and sizes. Contents are read one at a time.
+    pub attachments: Vec<crate::entry_edit::AttachmentInfo>,
 }
 
 /// Dart-visible live TOTP payload used by FFI and WASM reads.
@@ -100,6 +104,8 @@ pub fn read_entry_fields(entry: &Entry) -> EntryReadFields {
         custom_data,
         protected,
         tags: entry.tags.clone(),
+        expires: crate::entry_edit::entry_expiry(entry).map(crate::entry_edit::format_time),
+        attachments: crate::entry_edit::entry_attachments(entry),
     }
 }
 
@@ -181,6 +187,13 @@ pub fn move_entry(
 /// later than the snapshot's, so every history item has a distinct
 /// timestamp (history merges key items by that timestamp). An updater that
 /// leaves the entry unchanged records nothing and keeps the old timestamp.
+/// Whether an entry holds nothing: no field text, attachments or tags.
+fn is_blank(entry: &Entry) -> bool {
+    entry.fields.values().all(|value| value.get().is_empty())
+        && entry.attachments.is_empty()
+        && entry.tags.is_empty()
+}
+
 pub fn update_entry<F>(
     root: &mut Group,
     uuid: Uuid,
@@ -211,11 +224,15 @@ where
     }
 
     let previous_modification = snapshot.times.last_modification;
-    let history = entry.history.get_or_insert_with(History::default);
-    history.add_entry(snapshot);
-    // History::trim implements HistoryMaxItems / HistoryMaxSize, including
-    // `Some(0)` items disabling history altogether.
-    history.trim(meta.history_max_items, meta.history_max_size);
+    // A blank entry, as just created, has nothing to go back to, so filling
+    // it in for the first time keeps no version of it.
+    if !is_blank(&snapshot) {
+        let history = entry.history.get_or_insert_with(History::default);
+        history.add_entry(snapshot);
+        // History::trim implements HistoryMaxItems / HistoryMaxSize, including
+        // `Some(0)` items disabling history altogether.
+        history.trim(meta.history_max_items, meta.history_max_size);
+    }
 
     entry.times.last_modification = Some(next_modification_time(previous_modification));
 
@@ -444,6 +461,39 @@ mod tests {
         // The snapshot should NOT have the new username
         let snapshot = &entry.history.as_ref().unwrap().get_entries()[0];
         assert!(snapshot.get(fields::USERNAME).is_none());
+    }
+
+    #[test]
+    fn filling_in_a_blank_entry_keeps_no_version_of_it() {
+        let mut root = Group::new("Root");
+        let mut blank = Entry::new();
+        // keepass-rs gives new entries empty standard fields.
+        blank.set_unprotected(fields::TITLE, "");
+        let uuid = blank.uuid;
+        root.entries.push(blank);
+        let meta = Meta::default();
+
+        update_entry(&mut root, uuid, &meta, |e| {
+            e.set_unprotected(fields::TITLE, "Bank");
+        })
+        .unwrap();
+        assert!(history_of_opt(&root, uuid).is_none_or(|h| h.is_empty()));
+
+        update_entry(&mut root, uuid, &meta, |e| {
+            e.set_unprotected(fields::USERNAME, "alice");
+        })
+        .unwrap();
+        let history = history_of(&root, uuid);
+        assert_eq!(history.len(), 1);
+        assert_eq!(history[0].get(fields::TITLE), Some("Bank"));
+    }
+
+    fn history_of_opt(root: &Group, uuid: Uuid) -> Option<&Vec<Entry>> {
+        root.find_entry_by_uuid(uuid)
+            .unwrap()
+            .history
+            .as_ref()
+            .map(|history| history.get_entries())
     }
 
     fn fixed_time(timestamp: i64) -> NaiveDateTime {

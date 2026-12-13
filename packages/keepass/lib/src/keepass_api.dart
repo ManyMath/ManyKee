@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 /// Platform-agnostic KeePass API interface.
 ///
@@ -101,6 +102,53 @@ abstract class KeePassApi {
 
   /// Move a group under another parent group.
   Future<void> moveGroup(int handle, String groupUuid, String targetParentUuid);
+
+  /// Permanently delete an entry, recording it as deleted.
+  Future<void> deleteEntryPermanently(int handle, String entryUuid);
+
+  /// Permanently delete a group and everything in it.
+  Future<void> deleteGroupPermanently(int handle, String groupUuid);
+
+  /// The Recycle Bin settings: `{"enabled": bool, "uuid": String?}`.
+  Future<Map<String, dynamic>> recycleBinInfo(int handle);
+
+  /// Permanently delete everything in the Recycle Bin.
+  Future<void> emptyRecycleBin(int handle);
+
+  /// Move an entry out of the Recycle Bin to where it was deleted from.
+  Future<void> restoreEntry(int handle, String entryUuid);
+
+  /// Move a group out of the Recycle Bin to where it was deleted from.
+  Future<void> restoreGroup(int handle, String groupUuid);
+
+  /// Apply [changes] to an entry as one edit (one history item). Each change
+  /// is a map with an `op` of `set_field`, `set_protected`, `remove_field`,
+  /// `rename_field` or `set_expiry`.
+  Future<void> applyEntryChanges(
+    int handle,
+    String entryUuid,
+    List<Map<String, Object?>> changes,
+  );
+
+  /// An entry's previous versions, newest first.
+  Future<List<Map<String, dynamic>>> entryHistory(int handle, String entryUuid);
+
+  /// Make an entry match its previous version [index] (newest first).
+  Future<void> restoreEntryVersion(int handle, String entryUuid, int index);
+
+  /// An attachment's contents, or null if there is none by that name.
+  Future<Uint8List?> readAttachment(int handle, String entryUuid, String name);
+
+  /// Add an attachment, or replace one with the same name.
+  Future<void> setAttachment(
+    int handle,
+    String entryUuid,
+    String name,
+    List<int> bytes,
+  );
+
+  /// Remove an attachment.
+  Future<void> removeAttachment(int handle, String entryUuid, String name);
 
   /// Save the open database and return raw KDBX bytes.
   Future<List<int>> saveDatabase(

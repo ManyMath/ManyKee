@@ -383,6 +383,24 @@ class Database implements Finalizable {
     return Group(this, uuidStr);
   }
 
+  /// The Recycle Bin settings: `enabled` (deleting moves to the bin) and
+  /// the bin group's `uuid`, null until the first delete creates it.
+  Map<String, dynamic> recycleBin() {
+    final jsonStr = readAndFreeStringOrThrow(
+      bindings.kpxc_database_recycle_bin(handle),
+      'Failed to read the Recycle Bin settings',
+    );
+    return Map<String, dynamic>.from(json.decode(jsonStr) as Map);
+  }
+
+  /// Permanently deletes everything in the Recycle Bin.
+  void emptyRecycleBin() {
+    KeePassError.checkResult(
+      bindings.kpxc_database_empty_recycle_bin(handle),
+      'Failed to empty the Recycle Bin',
+    );
+  }
+
   /// Merge another database into this one.
   /// Returns a [MergeResult] with counts and details.
   MergeResult merge(Database other) {

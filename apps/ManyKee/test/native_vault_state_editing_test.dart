@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keepass_ui/keepass_ui.dart';
+import 'package:manykee/src/state/manykee_vault_state.dart';
 import 'package:manykee/src/state/native_vault_state.dart';
 
 void main() {
@@ -249,6 +250,131 @@ void main() {
     await reopenedCopy.lock();
     reopenedCopy.dispose();
     await tempDir.delete(recursive: true);
+  });
+
+  test('the first deleted entry shows the new Recycle Bin', () async {
+    final tempDir = await Directory.systemTemp.createTemp('manykee-recycle');
+    addTearDown(() => tempDir.delete(recursive: true));
+    final state = NativeVaultState();
+    await state.createDatabaseAtPath(
+      filePath: '${tempDir.path}/bin.kdbx',
+      password: 'bin-pass',
+    );
+    final groupUuid = await state.createGroup('', 'Email');
+    await state.selectGroup(
+      state.groups.firstWhere((group) => group.uuid == groupUuid),
+    );
+    final entryUuid = await state.createEntry(groupUuid);
+
+    await state.deleteEntry(entryUuid);
+
+    expect(state.groups.map((group) => group.name), contains('Recycle Bin'));
+    expect(state.selectedGroup?.uuid, groupUuid);
+    expect(state.entries, isEmpty);
+
+    // Deleting from the vault root reloads the root's entries as well.
+    await state.selectRoot();
+    final rootEntryUuid = await state.createEntry('');
+    expect(state.entries.map((entry) => entry.uuid), contains(rootEntryUuid));
+    await state.deleteEntry(rootEntryUuid);
+    expect(state.selectedGroup, isNull);
+    expect(state.entries, isEmpty);
+
+    await state.lock();
+    state.dispose();
+  });
+
+  test('the Recycle Bin restores, deletes for good and empties', () async {
+    final tempDir = await Directory.systemTemp.createTemp('manykee-restore');
+    addTearDown(() => tempDir.delete(recursive: true));
+    final state = NativeVaultState();
+    await state.createDatabaseAtPath(
+      filePath: '${tempDir.path}/bin.kdbx',
+      password: 'bin-pass',
+    );
+    expect(state.recycleBinEnabled, isTrue);
+    expect(state.recycleBinUuid, isNull);
+    final mail = await state.createGroup('', 'Mail');
+    final kept = await state.createEntry(mail);
+    final gone = await state.createEntry(mail);
+    await state.deleteEntry(kept);
+    await state.deleteEntry(gone);
+
+    final bin = state.recycleBinUuid;
+    expect(bin, isNotNull);
+    expect(
+      state.groups.singleWhere((group) => group.uuid == bin).name,
+      'Recycle Bin',
+    );
+
+    await state.selectGroup(state.groups.singleWhere((g) => g.uuid == bin));
+    await state.restoreEntry(kept);
+    expect(state.entries.map((entry) => entry.uuid), <String>[gone]);
+    await state.emptyRecycleBin();
+    expect(state.entries, isEmpty);
+    expect(state.isDirty, isTrue);
+
+    await state.selectGroup(state.groups.singleWhere((g) => g.uuid == mail));
+    expect(state.entries.map((entry) => entry.uuid), <String>[kept]);
+    await state.deleteEntryPermanently(kept);
+    expect(state.entries, isEmpty);
+
+    await state.lock();
+    expect(state.recycleBinUuid, isNull);
+    state.dispose();
+  });
+
+  test('one save is one version, and versions restore', () async {
+    final tempDir = await Directory.systemTemp.createTemp('manykee-history');
+    addTearDown(() => tempDir.delete(recursive: true));
+    final state = NativeVaultState();
+    await state.createDatabaseAtPath(
+      filePath: '${tempDir.path}/history.kdbx',
+      password: 'history-pass',
+    );
+    final entryUuid = await state.createEntry('');
+    await state.updateEntry(
+      entryUuid,
+      const <String, String?>{
+        'Title': 'Bank',
+        'UserName': 'alice',
+        'Password': 'first',
+      },
+      protectedFields: const <String>{'Password'},
+    );
+    await state.changeEntry(entryUuid, <EntryChange>[
+      EntryChange.setField('Password', 'second', protected: true),
+      EntryChange.setField('PIN', '1234', protected: true),
+      EntryChange.setExpiry(DateTime.utc(2027, 1, 31, 12)),
+    ]);
+    await state.setAttachment(entryUuid, 'card.txt', 'hello'.codeUnits);
+
+    final history = await state.entryHistory(entryUuid);
+    // The first save fills in a blank entry, which keeps no version.
+    expect(history.map((version) => version.changed), <List<String>>[
+      <String>['card.txt'],
+      <String>['Password', 'PIN', 'Expiry'],
+    ]);
+    expect(history[1].title, 'Bank');
+    final fields = await state.readEntryFields(entryUuid);
+    expect(entryExpiry(fields), DateTime.utc(2027, 1, 31, 12).toLocal());
+    expect(EntryAttachment.listFrom(fields).single.size, 5);
+    expect(state.entries.single.expires, DateTime.utc(2027, 1, 31, 12));
+    expect(
+      await state.readAttachment(entryUuid, 'card.txt'),
+      'hello'.codeUnits,
+    );
+
+    await state.restoreEntryVersion(entryUuid, history[1].index);
+    expect(await state.readEntryField(entryUuid, 'Password'), 'first');
+    expect(await state.readEntryField(entryUuid, 'PIN'), isNull);
+    final restored = await state.readEntryFields(entryUuid);
+    expect(entryExpiry(restored), isNull);
+    expect(EntryAttachment.listFrom(restored), isEmpty);
+    expect(await state.entryHistory(entryUuid), hasLength(3));
+
+    await state.lock();
+    state.dispose();
   });
 
   test('group create/rename/move/delete round trip', () async {

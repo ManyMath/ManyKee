@@ -49,6 +49,8 @@ class _EntryDetailState extends State<EntryDetail> {
     'Notes',
     'Tags',
     'protected',
+    'expires',
+    'attachments',
   };
 
   @override

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:keepass/keepass.dart';
 import 'package:test/test.dart';
@@ -288,6 +289,140 @@ void main() {
         await api.closeDatabase(reopenedHandle);
         await savedFile.delete();
       }
+    } finally {
+      await api.closeDatabase(handle);
+      await api.dispose();
+    }
+  });
+
+  test('field changes, history, attachments and expiry run through the worker',
+      () async {
+    final api = KeePassNativeApi();
+    final handle = await api.createDatabase();
+    try {
+      final entryUuid = await api.createEntry(handle, '');
+      await api.applyEntryChanges(handle, entryUuid, <Map<String, Object?>>[
+        <String, Object?>{'op': 'set_field', 'name': 'Title', 'value': 'Card'},
+        <String, Object?>{
+          'op': 'set_field',
+          'name': 'PIN',
+          'value': '1234',
+          'protected': true,
+        },
+        <String, Object?>{
+          'op': 'set_expiry',
+          'expires': '2027-03-01T10:00:00Z',
+        },
+      ]);
+      final photo = Uint8List.fromList(List<int>.generate(300, (i) => i % 256));
+      await api.setAttachment(handle, entryUuid, 'photo.bin', photo);
+      await api.setAttachment(handle, entryUuid, 'empty.txt', const <int>[]);
+
+      final fields = await api.readEntryFields(handle, entryUuid);
+      expect(fields['PIN'], '');
+      expect(fields['protected']['PIN'], isTrue);
+      expect(fields['expires'], '2027-03-01T10:00:00Z');
+      expect(
+        (fields['attachments'] as List).map((item) => item['name']),
+        <String>['empty.txt', 'photo.bin'],
+      );
+      final listed = await api.listEntries(handle, '');
+      expect(listed.single['expires'], '2027-03-01T10:00:00Z');
+      expect(await api.readAttachment(handle, entryUuid, 'photo.bin'), photo);
+      expect(await api.readAttachment(handle, entryUuid, 'empty.txt'), isEmpty);
+      expect(await api.readAttachment(handle, entryUuid, 'missing'), isNull);
+
+      await expectLater(
+        api.applyEntryChanges(handle, entryUuid, <Map<String, Object?>>[
+          <String, Object?>{'op': 'remove_field', 'name': 'Password'},
+        ]),
+        throwsA(isA<KeePassError>().having(
+          (error) => error.message,
+          'message',
+          contains('standard field'),
+        )),
+      );
+
+      // Filling in the new, blank entry kept no version of it.
+      final history = await api.entryHistory(handle, entryUuid);
+      expect(history, hasLength(2));
+      expect(history.first['changed'], <String>['empty.txt']);
+      expect(history.last['changed'], <String>['photo.bin']);
+      await api.restoreEntryVersion(handle, entryUuid, 1);
+      final restored = await api.readEntryFields(handle, entryUuid);
+      expect(restored['protected']['PIN'], isTrue);
+      expect(restored['expires'], '2027-03-01T10:00:00Z');
+      expect(restored['attachments'], isEmpty);
+      await api.restoreEntryVersion(handle, entryUuid, 0);
+      await api.removeAttachment(handle, entryUuid, 'empty.txt');
+      expect(await api.entryHistory(handle, entryUuid), hasLength(5));
+
+      final savedBytes = await api.saveDatabase(handle, password: 'demopass');
+      final savedFile = await _writeTempDatabase(savedBytes, suffix: '.kdbx');
+      final reopened = await api.openFromPath(
+        savedFile.path,
+        password: 'demopass',
+      );
+      try {
+        final fields = await api.readEntryFields(reopened, entryUuid);
+        expect(fields['expires'], '2027-03-01T10:00:00Z');
+        expect(await api.readEntryField(reopened, entryUuid, 'PIN'), '1234');
+        expect(
+          await api.readAttachment(reopened, entryUuid, 'photo.bin'),
+          photo,
+        );
+        expect(
+          await api.readAttachment(reopened, entryUuid, 'empty.txt'),
+          isNull,
+        );
+        expect(await api.entryHistory(reopened, entryUuid), hasLength(5));
+      } finally {
+        await api.closeDatabase(reopened);
+        await savedFile.delete();
+      }
+    } finally {
+      await api.closeDatabase(handle);
+      await api.dispose();
+    }
+  });
+
+  test('the Recycle Bin restores, deletes for good and empties', () async {
+    final api = KeePassNativeApi();
+    final handle = await api.createDatabase();
+    try {
+      expect(await api.recycleBinInfo(handle), <String, dynamic>{
+        'enabled': true,
+        'uuid': null,
+      });
+      final mail = await api.createGroup(handle, '', 'Mail');
+      final kept = await api.createEntry(handle, mail);
+      final gone = await api.createEntry(handle, mail);
+      final old = await api.createGroup(handle, mail, 'Old');
+
+      await api.deleteEntry(handle, kept);
+      await api.deleteEntry(handle, gone);
+      await api.deleteGroup(handle, old);
+      final bin = (await api.recycleBinInfo(handle))['uuid'] as String;
+      expect(await api.listEntries(handle, bin), hasLength(2));
+
+      await api.restoreEntry(handle, kept);
+      await api.restoreGroup(handle, old);
+      expect(
+        (await api.listEntries(handle, mail)).map((entry) => entry['uuid']),
+        <String>[kept],
+      );
+      expect(
+        (await api.listGroups(handle, mail)).map((group) => group['uuid']),
+        <String>[old],
+      );
+
+      await api.emptyRecycleBin(handle);
+      expect(await api.listEntries(handle, bin), isEmpty);
+      await api.deleteEntryPermanently(handle, kept);
+      await api.deleteGroupPermanently(handle, old);
+      expect(await api.listEntries(handle, mail), isEmpty);
+      expect(await api.listGroups(handle, mail), isEmpty);
+      expect(await api.listEntries(handle, bin), isEmpty);
     } finally {
       await api.closeDatabase(handle);
       await api.dispose();

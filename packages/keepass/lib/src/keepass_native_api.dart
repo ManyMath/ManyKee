@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'database.dart';
 import 'entry.dart';
@@ -282,6 +283,132 @@ class KeePassNativeApi implements KeePassApi {
         'targetParentUuid': targetParentUuid,
       },
     );
+  }
+
+  @override
+  Future<void> deleteEntryPermanently(int handle, String entryUuid) async {
+    await _invoke('deleteEntryPermanently', <String, Object?>{
+      'handle': handle,
+      'entryUuid': entryUuid,
+    });
+  }
+
+  @override
+  Future<void> deleteGroupPermanently(int handle, String groupUuid) async {
+    await _invoke('deleteGroupPermanently', <String, Object?>{
+      'handle': handle,
+      'groupUuid': groupUuid,
+    });
+  }
+
+  @override
+  Future<Map<String, dynamic>> recycleBinInfo(int handle) async {
+    final result = await _invoke(
+      'recycleBinInfo',
+      <String, Object?>{'handle': handle},
+    );
+    return _castMap(result);
+  }
+
+  @override
+  Future<void> emptyRecycleBin(int handle) async {
+    await _invoke('emptyRecycleBin', <String, Object?>{'handle': handle});
+  }
+
+  @override
+  Future<void> restoreEntry(int handle, String entryUuid) async {
+    await _invoke('restoreEntry', <String, Object?>{
+      'handle': handle,
+      'entryUuid': entryUuid,
+    });
+  }
+
+  @override
+  Future<void> restoreGroup(int handle, String groupUuid) async {
+    await _invoke('restoreGroup', <String, Object?>{
+      'handle': handle,
+      'groupUuid': groupUuid,
+    });
+  }
+
+  @override
+  Future<void> applyEntryChanges(
+    int handle,
+    String entryUuid,
+    List<Map<String, Object?>> changes,
+  ) async {
+    await _invoke('applyEntryChanges', <String, Object?>{
+      'handle': handle,
+      'entryUuid': entryUuid,
+      'changes': changes,
+    });
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> entryHistory(
+    int handle,
+    String entryUuid,
+  ) async {
+    final result = await _invoke('entryHistory', <String, Object?>{
+      'handle': handle,
+      'entryUuid': entryUuid,
+    });
+    return _castListOfMaps(result);
+  }
+
+  @override
+  Future<void> restoreEntryVersion(
+    int handle,
+    String entryUuid,
+    int index,
+  ) async {
+    await _invoke('restoreEntryVersion', <String, Object?>{
+      'handle': handle,
+      'entryUuid': entryUuid,
+      'index': index,
+    });
+  }
+
+  @override
+  Future<Uint8List?> readAttachment(
+    int handle,
+    String entryUuid,
+    String name,
+  ) async {
+    final result = await _invoke('readAttachment', <String, Object?>{
+      'handle': handle,
+      'entryUuid': entryUuid,
+      'name': name,
+    });
+    return result as Uint8List?;
+  }
+
+  @override
+  Future<void> setAttachment(
+    int handle,
+    String entryUuid,
+    String name,
+    List<int> bytes,
+  ) async {
+    await _invoke('setAttachment', <String, Object?>{
+      'handle': handle,
+      'entryUuid': entryUuid,
+      'name': name,
+      'bytes': Uint8List.fromList(bytes),
+    });
+  }
+
+  @override
+  Future<void> removeAttachment(
+    int handle,
+    String entryUuid,
+    String name,
+  ) async {
+    await _invoke('removeAttachment', <String, Object?>{
+      'handle': handle,
+      'entryUuid': entryUuid,
+      'name': name,
+    });
   }
 
   @override
@@ -700,6 +827,42 @@ Future<void> _nativeWorkerMain(SendPort readyPort) async {
           'renameGroup' => _workerRenameGroup(databases, args),
           'deleteGroup' => _workerDeleteGroup(databases, args),
           'moveGroup' => _workerMoveGroup(databases, args),
+          'deleteEntryPermanently' =>
+            _none(_workerEntry(databases, args).delete(permanent: true)),
+          'deleteGroupPermanently' =>
+            _none(_workerGroup(databases, args).delete(permanent: true)),
+          'recycleBinInfo' =>
+            _workerGetDatabase(databases, args['handle']! as int).recycleBin(),
+          'emptyRecycleBin' => _none(
+              _workerGetDatabase(databases, args['handle']! as int)
+                  .emptyRecycleBin(),
+            ),
+          'restoreEntry' => _none(_workerEntry(databases, args).restore()),
+          'restoreGroup' => _none(_workerGroup(databases, args).restore()),
+          'applyEntryChanges' => _none(
+              _workerEntry(databases, args).applyChanges(
+                (args['changes']! as List)
+                    .map((change) => Map<String, Object?>.from(change as Map))
+                    .toList(),
+              ),
+            ),
+          'entryHistory' => _workerEntry(databases, args).history(),
+          'restoreEntryVersion' => _none(
+              _workerEntry(databases, args)
+                  .restoreVersion(args['index']! as int),
+            ),
+          'readAttachment' => _workerEntry(databases, args)
+              .readAttachment(args['name']! as String),
+          'setAttachment' => _none(
+              _workerEntry(databases, args).setAttachment(
+                args['name']! as String,
+                args['bytes']! as Uint8List,
+              ),
+            ),
+          'removeAttachment' => _none(
+              _workerEntry(databases, args)
+                  .removeAttachment(args['name']! as String),
+            ),
           'saveDatabase' => _workerSaveDatabase(databases, args),
           'mergeDatabases' => _workerMergeDatabases(databases, args),
           'listYubiKeys' => Database.listYubiKeys(),
@@ -1005,6 +1168,19 @@ Map<String, dynamic> _workerMergeDatabases(
   return databaseA.merge(databaseB).toJson();
 }
 
+/// A null result for calls made for their effect.
+Object? _none(void _) => null;
+
+Group _workerGroup(Map<int, Database> databases, Map<String, Object?> args) {
+  final database = _workerGetDatabase(databases, args['handle']! as int);
+  return Group(database, args['groupUuid']! as String);
+}
+
+Entry _workerEntry(Map<int, Database> databases, Map<String, Object?> args) {
+  final database = _workerGetDatabase(databases, args['handle']! as int);
+  return Entry(database, args['entryUuid']! as String);
+}
+
 Database _workerGetDatabase(Map<int, Database> databases, int handle) {
   final database = databases[handle];
   if (database == null) {
@@ -1037,6 +1213,10 @@ Map<String, dynamic> _normalizeEntryFieldsPayload(
     'protected': (payload['protected'] as Map?)?.cast<String, dynamic>() ??
         <String, dynamic>{},
     'Tags': _normalizeTags(payload['tags']),
+    'expires': payload['expires'] as String?,
+    'attachments': ((payload['attachments'] as List?) ?? const <dynamic>[])
+        .map((item) => Map<String, dynamic>.from(item as Map))
+        .toList(growable: false),
   };
 }
 

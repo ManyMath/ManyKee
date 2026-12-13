@@ -731,6 +731,28 @@ void main() {
     expect(find.text(saved), findsNothing);
   });
 
+  testWidgets('expiry and attachments are not shown as custom fields', (
+    tester,
+  ) async {
+    final state = FakeVaultState(
+      initialFilePath: '/tmp/vault.kdbx',
+      entryFields: const <String, dynamic>{
+        'Title': 'Example',
+        'Account': '42',
+        'expires': null,
+        'attachments': <Object>[],
+      },
+    );
+    await _unlockVault(tester, state);
+    await tester.tap(find.text('Example'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Account'), findsOneWidget);
+    expect(find.text('expires'), findsNothing);
+    expect(find.text('attachments'), findsNothing);
+  });
+
   testWidgets('a failed save names what failed without the raw error', (
     tester,
   ) async {

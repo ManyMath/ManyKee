@@ -3,6 +3,7 @@
 pub mod compat_evidence;
 pub mod database;
 pub mod entry;
+pub mod entry_edit;
 pub mod error;
 pub mod group;
 pub mod merge;
@@ -17,8 +18,16 @@ pub use entry::{
     move_entry, read_entry_field, read_entry_fields, read_entry_totp_at, update_entry, EntryExt,
     EntryFieldExt, EntryReadFields, EntryTotp,
 };
+pub use entry_edit::{
+    apply_entry_changes, entry_attachments, entry_expiry, entry_history, format_time,
+    parse_entry_changes, read_attachment, remove_attachment, restore_entry_version, set_attachment,
+    AttachmentInfo, EntryChange, HistoryVersion,
+};
 pub use group::{create_group, move_group, rename_group, GroupExt};
-pub use recycle_bin::{delete_entry, delete_group, get_or_create_recycle_bin};
+pub use recycle_bin::{
+    delete_entry, delete_group, empty_recycle_bin, get_or_create_recycle_bin, recycle_bin_info,
+    restore_entry, restore_group, RecycleBinInfo,
+};
 
 pub use keepass::db::{
     Attachment, AutoType, AutoTypeAssociation, Color, CustomDataItem, CustomDataValue, Database,

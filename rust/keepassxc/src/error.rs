@@ -23,6 +23,9 @@ pub enum KeePassXcError {
     #[error("Recycle bin is not enabled")]
     RecycleBinDisabled,
 
+    #[error("Invalid change: {0}")]
+    InvalidEdit(String),
+
     #[error("I/O error: {0}")]
     Io(#[from] std::io::Error),
 

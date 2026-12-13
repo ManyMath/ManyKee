@@ -218,6 +218,57 @@ describe('keepassxc-wasm JS module', () => {
     expect(error.code).toMatch(/^PARSE_ERROR$/);
     expect(error.message).toMatch(/Invalid hex in challenge_response/);
   });
+
+  test('the Recycle Bin restores, deletes for good and empties', () => {
+    const { handle } = JSON.parse(wasm.create_db());
+    expect(JSON.parse(wasm.recycle_bin_info(handle))).toEqual({ enabled: true, uuid: null });
+    const mail = JSON.parse(wasm.create_group(handle, '', 'Mail')).uuid;
+    const kept = JSON.parse(wasm.create_entry(handle, mail, 'Kept')).uuid;
+    const gone = JSON.parse(wasm.create_entry(handle, mail, 'Gone')).uuid;
+    wasm.delete_entry(handle, kept);
+    wasm.delete_entry(handle, gone);
+    const bin = JSON.parse(wasm.recycle_bin_info(handle)).uuid;
+    expect(JSON.parse(wasm.list_entries(handle, bin))).toHaveLength(2);
+
+    wasm.restore_entry(handle, kept);
+    expect(JSON.parse(wasm.list_entries(handle, mail)).map((e) => e.uuid)).toEqual([kept]);
+    wasm.empty_recycle_bin(handle);
+    expect(JSON.parse(wasm.list_entries(handle, bin))).toEqual([]);
+    wasm.delete_entry_permanently(handle, kept);
+    expect(JSON.parse(wasm.list_entries(handle, mail))).toEqual([]);
+
+    const error = structuredError(() => wasm.restore_entry(handle, gone));
+    expect(error.code).toBe('NOT_FOUND');
+    wasm.close_db(handle);
+  });
+
+  test('changes, history, attachments and expiry cross the JS boundary', () => {
+    const { handle } = JSON.parse(wasm.create_db());
+    const uuid = JSON.parse(wasm.create_entry(handle, '', 'Card')).uuid;
+    wasm.apply_entry_changes(handle, uuid, JSON.stringify([
+      { op: 'set_field', name: 'PIN', value: '1234', protected: true },
+      { op: 'set_expiry', expires: '2027-03-01T10:00:00Z' },
+    ]));
+    wasm.set_attachment(handle, uuid, 'scan.bin', new Uint8Array([0, 1, 254, 255]));
+
+    const fields = JSON.parse(wasm.read_entry_fields(handle, uuid));
+    expect(fields.expires).toBe('2027-03-01T10:00:00Z');
+    expect(fields.attachments).toEqual([{ name: 'scan.bin', size: 4 }]);
+    expect(wasm.read_attachment(handle, uuid, 'scan.bin')).toBe('0001feff');
+
+    const history = JSON.parse(wasm.entry_history(handle, uuid));
+    expect(history.map((v) => v.changed)).toEqual([['scan.bin'], ['PIN', 'Expiry']]);
+    wasm.restore_entry_version(handle, uuid, 1);
+    expect(JSON.parse(wasm.read_entry_fields(handle, uuid)).attachments).toEqual([]);
+
+    const bad = structuredError(() =>
+      wasm.apply_entry_changes(handle, uuid, JSON.stringify([{ op: 'remove_field', name: 'Title' }]))
+    );
+    expect(bad.code).toBe('INVALID_EDIT');
+    const missing = structuredError(() => wasm.remove_attachment(handle, uuid, 'missing.bin'));
+    expect(missing.message).toMatch(/no attachment named missing\.bin/);
+    wasm.close_db(handle);
+  });
 });
 
 //: Cross-surface smoke for the official KeePassXC 2.7.12

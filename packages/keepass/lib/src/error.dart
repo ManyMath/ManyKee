@@ -39,6 +39,7 @@ class KeePassError implements Exception {
   static const int parseError = KPXC_ERR_PARSE;
   static const int panic = KPXC_ERR_PANIC;
   static const int recycleBinDisabled = KPXC_ERR_RECYCLE_BIN_DISABLED;
+  static const int invalidEdit = KPXC_ERR_INVALID_EDIT;
 
   KeePassError(this.code, this.message);
 

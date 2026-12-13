@@ -1,11 +1,12 @@
 //! Recycle bin management with soft/hard delete and DeletedObjects tracking.
 
 use keepass::db::{Database, Group, Times};
+use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-use crate::entry::{find_entry_parent_uuid, EntryExt};
+use crate::entry::{find_entry_parent_uuid, move_entry, EntryExt};
 use crate::error::KeePassXcError;
-use crate::group::{find_group_parent_uuid, GroupExt};
+use crate::group::{find_group_parent_uuid, move_group, GroupExt};
 
 /// Recursively collect all entry and subgroup UUIDs within a group.
 fn collect_all_uuids(group: &Group) -> Vec<Uuid> {
@@ -137,6 +138,107 @@ pub fn delete_group(db: &mut Database, uuid: Uuid, soft: bool) -> Result<(), Kee
     }
 
     Ok(())
+}
+
+/// Whether deleting moves things to a Recycle Bin, and which group it is.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RecycleBinInfo {
+    /// Deleting moves to the bin. When false, deleting is permanent.
+    pub enabled: bool,
+    /// The bin group, once it exists. It is created on the first delete.
+    pub uuid: Option<String>,
+}
+
+/// The database's Recycle Bin settings.
+pub fn recycle_bin_info(db: &Database) -> RecycleBinInfo {
+    RecycleBinInfo {
+        enabled: db.meta.recyclebin_enabled == Some(true),
+        uuid: existing_bin(db).map(|uuid| uuid.to_string()),
+    }
+}
+
+fn existing_bin(db: &Database) -> Option<Uuid> {
+    db.meta
+        .recyclebin_uuid
+        .filter(|uuid| !uuid.is_nil() && db.root.find_group_by_uuid(*uuid).is_some())
+}
+
+/// Whether `group_uuid` is the bin or a group inside it.
+fn in_bin(db: &Database, bin_uuid: Uuid, group_uuid: Uuid) -> bool {
+    db.root
+        .find_group_by_uuid(bin_uuid)
+        .is_some_and(|bin| bin.find_group_by_uuid(group_uuid).is_some())
+}
+
+/// Where a recycled item goes back to: the group it was deleted from
+/// (KeePass records it as PreviousParentGroup) if that still exists outside
+/// the bin, otherwise the root group.
+fn restore_target(db: &Database, bin_uuid: Uuid, previous: Option<Uuid>) -> Uuid {
+    previous
+        .filter(|uuid| db.root.find_group_by_uuid(*uuid).is_some())
+        .filter(|uuid| !in_bin(db, bin_uuid, *uuid))
+        .unwrap_or(db.root.uuid)
+}
+
+fn not_in_bin() -> KeePassXcError {
+    KeePassXcError::InvalidEdit("only items in the Recycle Bin can be restored".to_string())
+}
+
+/// Move an entry out of the Recycle Bin, back to where it was deleted from.
+/// Returns the group it went to.
+pub fn restore_entry(db: &mut Database, uuid: Uuid) -> Result<Uuid, KeePassXcError> {
+    let parent =
+        find_entry_parent_uuid(&db.root, uuid).ok_or(KeePassXcError::EntryNotFound(uuid))?;
+    let bin_uuid = existing_bin(db).ok_or_else(not_in_bin)?;
+    if !in_bin(db, bin_uuid, parent) {
+        return Err(not_in_bin());
+    }
+    let previous = db
+        .root
+        .find_entry_by_uuid(uuid)
+        .and_then(|entry| entry.previous_parent_group);
+    let target = restore_target(db, bin_uuid, previous);
+    move_entry(&mut db.root, uuid, target)?;
+    Ok(target)
+}
+
+/// Move a group out of the Recycle Bin, back to where it was deleted from.
+/// Returns the group it went to.
+pub fn restore_group(db: &mut Database, uuid: Uuid) -> Result<Uuid, KeePassXcError> {
+    let parent =
+        find_group_parent_uuid(&db.root, uuid).ok_or(KeePassXcError::GroupNotFound(uuid))?;
+    let bin_uuid = existing_bin(db).ok_or_else(not_in_bin)?;
+    if uuid == bin_uuid || !in_bin(db, bin_uuid, parent) {
+        return Err(not_in_bin());
+    }
+    let previous = db
+        .root
+        .find_group_by_uuid(uuid)
+        .and_then(|group| group.previous_parent_group);
+    let target = restore_target(db, bin_uuid, previous);
+    move_group(&mut db.root, uuid, target)?;
+    Ok(target)
+}
+
+/// Permanently delete everything in the Recycle Bin, keeping the bin.
+/// Returns how many entries and groups were directly in it.
+pub fn empty_recycle_bin(db: &mut Database) -> Result<usize, KeePassXcError> {
+    let Some(bin_uuid) = existing_bin(db) else {
+        return Ok(0);
+    };
+    let bin = db
+        .root
+        .find_group_by_uuid(bin_uuid)
+        .ok_or(KeePassXcError::GroupNotFound(bin_uuid))?;
+    let entries: Vec<Uuid> = bin.entries.iter().map(|entry| entry.uuid).collect();
+    let groups: Vec<Uuid> = bin.groups.iter().map(|group| group.uuid).collect();
+    for uuid in &entries {
+        delete_entry(db, *uuid, false)?;
+    }
+    for uuid in &groups {
+        delete_group(db, *uuid, false)?;
+    }
+    Ok(entries.len() + groups.len())
 }
 
 #[cfg(test)]
@@ -482,5 +584,96 @@ mod tests {
         assert!(uuids.contains(&e3_uuid));
         assert!(uuids.contains(&sub_uuid));
         assert_eq!(uuids.len(), 4);
+    }
+
+    #[test]
+    fn recycled_items_go_back_where_they_came_from() {
+        let mut db = make_db();
+        let mut mail = Group::new("Mail");
+        let mail_uuid = mail.uuid;
+        let entry = make_entry("Inbox");
+        let entry_uuid = entry.uuid;
+        mail.entries.push(entry);
+        let mut old = Group::new("Old");
+        let old_uuid = old.uuid;
+        old.entries.push(make_entry("Archived"));
+        mail.groups.push(old);
+        db.root.groups.push(mail);
+
+        assert!(matches!(
+            restore_entry(&mut db, entry_uuid),
+            Err(KeePassXcError::InvalidEdit(_))
+        ));
+
+        delete_entry(&mut db, entry_uuid, true).unwrap();
+        delete_group(&mut db, old_uuid, true).unwrap();
+        let info = recycle_bin_info(&db);
+        assert!(info.enabled);
+        let bin_uuid = Uuid::parse_str(info.uuid.as_deref().unwrap()).unwrap();
+        assert_eq!(find_entry_parent_uuid(&db.root, entry_uuid), Some(bin_uuid));
+
+        assert_eq!(restore_entry(&mut db, entry_uuid).unwrap(), mail_uuid);
+        assert_eq!(
+            find_entry_parent_uuid(&db.root, entry_uuid),
+            Some(mail_uuid)
+        );
+        assert_eq!(restore_group(&mut db, old_uuid).unwrap(), mail_uuid);
+        assert_eq!(find_group_parent_uuid(&db.root, old_uuid), Some(mail_uuid));
+        assert_eq!(
+            db.root.find_group_by_uuid(old_uuid).unwrap().entries.len(),
+            1
+        );
+        // Restoring is a move: nothing is recorded as deleted.
+        assert!(db.deleted_objects.is_empty());
+        // The bin itself cannot be restored.
+        assert!(restore_group(&mut db, bin_uuid).is_err());
+    }
+
+    #[test]
+    fn restoring_falls_back_to_the_root_when_the_old_group_is_gone() {
+        let mut db = make_db();
+        let mut mail = Group::new("Mail");
+        let mail_uuid = mail.uuid;
+        let entry = make_entry("Inbox");
+        let entry_uuid = entry.uuid;
+        mail.entries.push(entry);
+        db.root.groups.push(mail);
+
+        delete_entry(&mut db, entry_uuid, true).unwrap();
+        delete_group(&mut db, mail_uuid, false).unwrap();
+        assert_eq!(restore_entry(&mut db, entry_uuid).unwrap(), db.root.uuid);
+        assert!(db.root.entries.iter().any(|entry| entry.uuid == entry_uuid));
+    }
+
+    #[test]
+    fn emptying_the_bin_deletes_its_contents_for_good() {
+        let mut db = make_db();
+        assert_eq!(empty_recycle_bin(&mut db).unwrap(), 0);
+
+        let entry = make_entry("Gone");
+        let entry_uuid = entry.uuid;
+        db.root.entries.push(entry);
+        let mut group = Group::new("Gone group");
+        let group_uuid = group.uuid;
+        let inner = make_entry("Gone inner");
+        let inner_uuid = inner.uuid;
+        group.entries.push(inner);
+        db.root.groups.push(group);
+        let kept = make_entry("Kept");
+        let kept_uuid = kept.uuid;
+        db.root.entries.push(kept);
+
+        delete_entry(&mut db, entry_uuid, true).unwrap();
+        delete_group(&mut db, group_uuid, true).unwrap();
+        let bin_uuid = db.meta.recyclebin_uuid.unwrap();
+
+        assert_eq!(empty_recycle_bin(&mut db).unwrap(), 2);
+        let bin = db.root.find_group_by_uuid(bin_uuid).unwrap();
+        assert!(bin.entries.is_empty() && bin.groups.is_empty());
+        for uuid in [entry_uuid, group_uuid, inner_uuid] {
+            assert!(db.deleted_objects.contains_key(&uuid));
+        }
+        assert!(db.root.find_entry_by_uuid(kept_uuid).is_some());
+        assert!(!db.deleted_objects.contains_key(&kept_uuid));
     }
 }

@@ -1,4 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:keepass_ui/keepass_ui.dart' show VaultState;
+
+import 'entry_change.dart';
+
+export 'entry_change.dart';
 
 /// App-facing vault state contract for ManyKee.
 ///
@@ -125,6 +130,84 @@ abstract class ManyKeeVaultState extends VaultState {
     required String password,
     List<int>? keyFileBytes,
   }) => throw UnimplementedError('Saving is not implemented.');
+
+  String? _recycleBinUuid;
+  bool _recycleBinEnabled = false;
+
+  /// The Recycle Bin group, once the first delete has created it.
+  String? get recycleBinUuid => _recycleBinUuid;
+
+  /// Whether deleting moves items to the Recycle Bin. When false, deleting
+  /// removes them for good.
+  bool get recycleBinEnabled => _recycleBinEnabled;
+
+  /// Reads the Recycle Bin settings from the open database:
+  /// `{"enabled": bool, "uuid": String?}`.
+  @protected
+  Future<Map<String, dynamic>> fetchRecycleBin() async => const {};
+
+  /// Also refreshes [recycleBinUuid], since the first delete creates the bin.
+  @override
+  Future<void> loadRootGroupsUsing(
+    Future<List<Map<String, dynamic>>> Function(int handle, String groupUuid)
+    listGroups,
+  ) async {
+    await super.loadRootGroupsUsing(listGroups);
+    final info = await fetchRecycleBin();
+    _recycleBinEnabled = info['enabled'] == true;
+    _recycleBinUuid = info['uuid'] as String?;
+  }
+
+  @override
+  void resetBrowsingState() {
+    _recycleBinUuid = null;
+    _recycleBinEnabled = false;
+    super.resetBrowsingState();
+  }
+
+  /// Applies [changes] to an entry as one edit.
+  Future<void> changeEntry(String entryUuid, List<EntryChange> changes) =>
+      throw UnimplementedError('Editing is not implemented.');
+
+  /// Deletes an entry for good, skipping the Recycle Bin.
+  Future<void> deleteEntryPermanently(String entryUuid) =>
+      throw UnimplementedError('Editing is not implemented.');
+
+  /// Deletes a group and everything in it for good.
+  Future<void> deleteGroupPermanently(String groupUuid) =>
+      throw UnimplementedError('Editing is not implemented.');
+
+  /// Moves an entry out of the Recycle Bin to the group it was deleted from.
+  Future<void> restoreEntry(String entryUuid) =>
+      throw UnimplementedError('Editing is not implemented.');
+
+  /// Moves a group out of the Recycle Bin to the group it was deleted from.
+  Future<void> restoreGroup(String groupUuid) =>
+      throw UnimplementedError('Editing is not implemented.');
+
+  /// Deletes everything in the Recycle Bin for good.
+  Future<void> emptyRecycleBin() =>
+      throw UnimplementedError('Editing is not implemented.');
+
+  /// An entry's previous versions, newest first.
+  Future<List<EntryVersion>> entryHistory(String entryUuid) =>
+      throw UnimplementedError('History is not implemented.');
+
+  /// Makes an entry match one of its previous versions.
+  Future<void> restoreEntryVersion(String entryUuid, int index) =>
+      throw UnimplementedError('History is not implemented.');
+
+  /// An attachment's contents, or null if there is none by that name.
+  Future<Uint8List?> readAttachment(String entryUuid, String name) =>
+      throw UnimplementedError('Attachments are not implemented.');
+
+  /// Adds an attachment, replacing one with the same name.
+  Future<void> setAttachment(String entryUuid, String name, List<int> bytes) =>
+      throw UnimplementedError('Attachments are not implemented.');
+
+  /// Removes an attachment.
+  Future<void> removeAttachment(String entryUuid, String name) =>
+      throw UnimplementedError('Attachments are not implemented.');
 
   /// Writes a copy of the current in-memory database to [filePath] without
   /// changing the currently-open database path or clearing dirty state.

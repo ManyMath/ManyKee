@@ -48,11 +48,30 @@ class _FakeKeePassWebApi extends KeePassWebApi {
   @override
   Future<void> closeDatabase(int handle) async {}
 
+  List<Map<String, dynamic>> rootGroups = const <Map<String, dynamic>>[];
+
   @override
   Future<List<Map<String, dynamic>>> listGroups(
     int handle,
     String groupUuid,
-  ) async => const <Map<String, dynamic>>[];
+  ) async => groupUuid.isEmpty ? rootGroups : const <Map<String, dynamic>>[];
+
+  @override
+  Future<void> deleteEntry(int handle, String entryUuid) async {
+    // Like the core, the first delete creates the Recycle Bin.
+    rootGroups = <Map<String, dynamic>>[
+      ...rootGroups,
+      <String, dynamic>{'uuid': 'bin', 'name': 'Recycle Bin'},
+    ];
+  }
+
+  @override
+  Future<Map<String, dynamic>> recycleBinInfo(
+    int handle,
+  ) async => <String, dynamic>{
+    'enabled': true,
+    'uuid': rootGroups.any((group) => group['uuid'] == 'bin') ? 'bin' : null,
+  };
 
   @override
   Future<List<Map<String, dynamic>>> listEntries(
@@ -160,6 +179,20 @@ void main() {
     expect(api.savedPasswords, <String>['demopass']);
     expect(storage.savedNames, <String>['plain.kdbx']);
     expect(state.isDirty, isFalse);
+  });
+
+  test('the first deleted entry shows the new Recycle Bin', () async {
+    await state.unlock(
+      dbBytes: Uint8List(4),
+      password: 'demopass',
+      filename: 'plain.kdbx',
+    );
+    expect(state.groups, isEmpty);
+
+    await state.deleteEntry('entry-1');
+
+    expect(state.groups.map((group) => group.name), <String>['Recycle Bin']);
+    expect(state.recycleBinUuid, 'bin');
   });
 
   test('a key file vault asks for the key file again after locking', () async {

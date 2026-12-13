@@ -155,6 +155,110 @@ class KeePassWebApi {
     await _bridge.call('move_group', [handle, groupUuid, targetParentUuid]);
   }
 
+  /// Permanently deletes an entry. It is recorded as deleted, so merges
+  /// remove it from other copies too.
+  Future<void> deleteEntryPermanently(int handle, String entryUuid) async {
+    await _bridge.call('delete_entry_permanently', [handle, entryUuid]);
+  }
+
+  /// Permanently deletes a group and everything in it.
+  Future<void> deleteGroupPermanently(int handle, String groupUuid) async {
+    await _bridge.call('delete_group_permanently', [handle, groupUuid]);
+  }
+
+  /// The Recycle Bin settings: `{"enabled": bool, "uuid": String?}`.
+  Future<Map<String, dynamic>> recycleBinInfo(int handle) async {
+    final result = await _bridge.call('recycle_bin_info', [handle]);
+    return jsonDecode(result) as Map<String, dynamic>;
+  }
+
+  /// Permanently deletes everything in the Recycle Bin.
+  Future<void> emptyRecycleBin(int handle) async {
+    await _bridge.call('empty_recycle_bin', [handle]);
+  }
+
+  /// Moves an entry out of the Recycle Bin to where it was deleted from.
+  Future<void> restoreEntry(int handle, String entryUuid) async {
+    await _bridge.call('restore_entry', [handle, entryUuid]);
+  }
+
+  /// Moves a group out of the Recycle Bin to where it was deleted from.
+  Future<void> restoreGroup(int handle, String groupUuid) async {
+    await _bridge.call('restore_group', [handle, groupUuid]);
+  }
+
+  /// Applies [changes] to an entry as one edit. Each change is a map with an
+  /// `op` of `set_field`, `set_protected`, `remove_field`, `rename_field` or
+  /// `set_expiry`; see `keepassxc::EntryChange`.
+  Future<void> applyEntryChanges(
+    int handle,
+    String entryUuid,
+    List<Map<String, Object?>> changes,
+  ) async {
+    await _bridge.call(
+      'apply_entry_changes',
+      [handle, entryUuid, jsonEncode(changes)],
+    );
+  }
+
+  /// An entry's previous versions, newest first.
+  Future<List<Map<String, dynamic>>> entryHistory(
+    int handle,
+    String entryUuid,
+  ) async {
+    final result = await _bridge.call('entry_history', [handle, entryUuid]);
+    return (jsonDecode(result) as List<dynamic>).cast<Map<String, dynamic>>();
+  }
+
+  /// Makes an entry match its previous version [index] (newest first).
+  Future<void> restoreEntryVersion(
+    int handle,
+    String entryUuid,
+    int index,
+  ) async {
+    await _bridge.call('restore_entry_version', [handle, entryUuid, index]);
+  }
+
+  /// Reads an attachment's contents, or null if there is none by that name.
+  Future<Uint8List?> readAttachment(
+    int handle,
+    String entryUuid,
+    String name,
+  ) async {
+    try {
+      final hex = await _bridge.call(
+        'read_attachment',
+        [handle, entryUuid, name],
+      );
+      return Uint8List.fromList(_decodeHex(hex));
+    } on KeePassWebError catch (error) {
+      if (error.code == 'NOT_FOUND') return null;
+      rethrow;
+    }
+  }
+
+  /// Adds an attachment, or replaces one with the same name.
+  Future<void> setAttachment(
+    int handle,
+    String entryUuid,
+    String name,
+    List<int> bytes,
+  ) async {
+    await _bridge.call(
+      'set_attachment',
+      [handle, entryUuid, name, Uint8List.fromList(bytes)],
+    );
+  }
+
+  /// Removes an attachment.
+  Future<void> removeAttachment(
+    int handle,
+    String entryUuid,
+    String name,
+  ) async {
+    await _bridge.call('remove_attachment', [handle, entryUuid, name]);
+  }
+
   /// Re-encrypts the database with [password] and optional [keyFileBytes].
   ///
   /// The wasm core cannot write a challenge-response (YubiKey) factor, so a

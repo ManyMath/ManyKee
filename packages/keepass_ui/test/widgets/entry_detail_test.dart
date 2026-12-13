@@ -286,6 +286,25 @@ void main() {
     expect(find.text('hello'), findsOneWidget);
   });
 
+  testWidgets('expiry and attachments are not shown as custom fields',
+      (tester) async {
+    final vaultState = _FakeVaultState(
+      fields: const {
+        'Title': 'Example',
+        'Note field': 'hello',
+        'expires': '2027-01-31T12:00:00Z',
+        'attachments': <Object>[],
+        'protected': <String, bool>{},
+      },
+    );
+
+    await _pumpEntryDetail(tester, vaultState);
+
+    expect(find.text('hello'), findsOneWidget);
+    expect(find.text('expires'), findsNothing);
+    expect(find.text('attachments'), findsNothing);
+  });
+
   testWidgets(
       'a stale in-flight fetch from a previously-selected entry does not '
       'overwrite the currently-selected entry after switching quickly',

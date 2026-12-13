@@ -7,6 +7,9 @@ class VaultEntry {
   final String? breadcrumb;
   final Set<String> protectedFields;
 
+  /// When the entry expires, in UTC, or null if it does not.
+  final DateTime? expires;
+
   VaultEntry({
     required this.uuid,
     required this.title,
@@ -15,7 +18,12 @@ class VaultEntry {
     this.groupUuid,
     this.breadcrumb,
     this.protectedFields = const <String>{},
+    this.expires,
   });
+
+  /// Whether the entry has expired by [now].
+  bool isExpiredAt(DateTime now) =>
+      expires != null && !expires!.isAfter(now.toUtc());
 
   bool get titleProtected => protectedFields.contains('Title');
   bool get usernameProtected => protectedFields.contains('UserName');
@@ -41,6 +49,10 @@ class VaultEntry {
       groupUuid: groupUuid,
       breadcrumb: breadcrumb,
       protectedFields: protectedFields,
+      expires: switch (map['expires']) {
+        final String text => DateTime.tryParse(text)?.toUtc(),
+        _ => null,
+      },
     );
   }
 }

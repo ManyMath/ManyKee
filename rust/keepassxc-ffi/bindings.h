@@ -30,6 +30,8 @@
 
 #define KPXC_ERR_RECYCLE_BIN_DISABLED -11
 
+#define KPXC_ERR_INVALID_EDIT -12
+
  const char *kpxc_last_error(void) ;
 
 /**
@@ -223,6 +225,145 @@ int kpxc_entry_set_field(struct KpxcDatabase *db,
 int kpxc_entry_move(struct KpxcDatabase *db,
                     const char *entry_uuid,
                     const char *target_group_uuid)
+;
+
+/**
+ * The Recycle Bin settings as JSON: `{"enabled": bool, "uuid": string|null}`.
+ *
+ * # Safety
+ *
+ * `db` must be null or a live handle returned by this library, not in use by
+ * another call.
+ */
+ char *kpxc_database_recycle_bin(struct KpxcDatabase *db) ;
+
+/**
+ * Permanently deletes everything in the Recycle Bin.
+ *
+ * # Safety
+ *
+ * `db` must be null or a live handle returned by this library, not in use by
+ * another call.
+ */
+ int kpxc_database_empty_recycle_bin(struct KpxcDatabase *db) ;
+
+/**
+ * Moves an entry out of the Recycle Bin to the group it was deleted from.
+ *
+ * # Safety
+ *
+ * `db` must be null or a live handle returned by this library, not in use by
+ * another call. `entry_uuid` must be null or a NUL-terminated string.
+ */
+ int kpxc_entry_restore(struct KpxcDatabase *db, const char *entry_uuid) ;
+
+/**
+ * Moves a group out of the Recycle Bin to the group it was deleted from.
+ *
+ * # Safety
+ *
+ * `db` must be null or a live handle returned by this library, not in use by
+ * another call. `group_uuid` must be null or a NUL-terminated string.
+ */
+ int kpxc_group_restore(struct KpxcDatabase *db, const char *group_uuid) ;
+
+/**
+ * Applies a JSON array of entry changes as one edit (one history item).
+ * See `keepassxc::EntryChange` for the shape.
+ *
+ * # Safety
+ *
+ * `db` must be null or a live handle returned by this library, not in use by
+ * another call. `entry_uuid` and `changes_json` must each be null or a
+ * NUL-terminated string.
+ */
+
+int kpxc_entry_apply_changes(struct KpxcDatabase *db,
+                             const char *entry_uuid,
+                             const char *changes_json)
+;
+
+/**
+ * An entry's previous versions as JSON, newest first.
+ *
+ * # Safety
+ *
+ * `db` must be null or a live handle returned by this library, not in use by
+ * another call. `entry_uuid` must be null or a NUL-terminated string.
+ */
+ char *kpxc_entry_history(struct KpxcDatabase *db, const char *entry_uuid) ;
+
+/**
+ * Makes an entry match its history item `index` (newest first) again.
+ *
+ * # Safety
+ *
+ * `db` must be null or a live handle returned by this library, not in use by
+ * another call. `entry_uuid` must be null or a NUL-terminated string.
+ */
+ int kpxc_entry_restore_version(struct KpxcDatabase *db, const char *entry_uuid, uintptr_t index) ;
+
+/**
+ * Reads an attachment. Returns its bytes and writes their count to
+ * `out_len`, or returns null if the entry or attachment does not exist. An
+ * empty attachment returns a non-null pointer with a length of zero. Free
+ * the buffer with `kpxc_bytes_free`.
+ *
+ * # Safety
+ *
+ * `db` must be null or a live handle returned by this library, not in use by
+ * another call. `entry_uuid` and `name` must each be null or a
+ * NUL-terminated string. `out_len` must be null or point to writable memory.
+ */
+
+uint8_t *kpxc_entry_attachment_get(struct KpxcDatabase *db,
+                                   const char *entry_uuid,
+                                   const char *name,
+                                   uintptr_t *out_len)
+;
+
+/**
+ * Frees a buffer returned by `kpxc_entry_attachment_get`, overwriting it
+ * with zeros first.
+ *
+ * # Safety
+ *
+ * `ptr` must be null or a buffer returned by this library with the `len` it
+ * reported, not already freed.
+ */
+ void kpxc_bytes_free(uint8_t *ptr, uintptr_t len) ;
+
+/**
+ * Adds an attachment, or replaces one with the same name.
+ *
+ * # Safety
+ *
+ * `db` must be null or a live handle returned by this library, not in use by
+ * another call. `entry_uuid` and `name` must each be null or a
+ * NUL-terminated string. `data` must point to `len` readable bytes, or be
+ * null when `len` is zero.
+ */
+
+int kpxc_entry_attachment_set(struct KpxcDatabase *db,
+                              const char *entry_uuid,
+                              const char *name,
+                              const uint8_t *data,
+                              uintptr_t len)
+;
+
+/**
+ * Removes an attachment.
+ *
+ * # Safety
+ *
+ * `db` must be null or a live handle returned by this library, not in use by
+ * another call. `entry_uuid` and `name` must each be null or a
+ * NUL-terminated string.
+ */
+
+int kpxc_entry_attachment_remove(struct KpxcDatabase *db,
+                                 const char *entry_uuid,
+                                 const char *name)
 ;
 
 /**

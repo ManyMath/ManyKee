@@ -2,6 +2,7 @@
 
 pub mod database;
 pub mod entry;
+pub mod entry_edit;
 pub mod error;
 pub mod group;
 mod handle_registry;

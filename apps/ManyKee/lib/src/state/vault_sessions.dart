@@ -196,6 +196,12 @@ class VaultSessionsController extends ManyKeeVaultState {
   Stream<int> get progress => activeVault.progress;
 
   @override
+  String? get recycleBinUuid => activeVault.recycleBinUuid;
+
+  @override
+  bool get recycleBinEnabled => activeVault.recycleBinEnabled;
+
+  @override
   List<VaultEntry> get searchResults => activeVault.searchResults;
 
   @override
@@ -346,6 +352,61 @@ class VaultSessionsController extends ManyKeeVaultState {
   @override
   Future<void> deleteEntry(String entryUuid) {
     return activeVault.deleteEntry(entryUuid);
+  }
+
+  @override
+  Future<void> changeEntry(String entryUuid, List<EntryChange> changes) {
+    return activeVault.changeEntry(entryUuid, changes);
+  }
+
+  @override
+  Future<void> deleteEntryPermanently(String entryUuid) {
+    return activeVault.deleteEntryPermanently(entryUuid);
+  }
+
+  @override
+  Future<void> deleteGroupPermanently(String groupUuid) {
+    return activeVault.deleteGroupPermanently(groupUuid);
+  }
+
+  @override
+  Future<void> restoreEntry(String entryUuid) {
+    return activeVault.restoreEntry(entryUuid);
+  }
+
+  @override
+  Future<void> restoreGroup(String groupUuid) {
+    return activeVault.restoreGroup(groupUuid);
+  }
+
+  @override
+  Future<void> emptyRecycleBin() {
+    return activeVault.emptyRecycleBin();
+  }
+
+  @override
+  Future<List<EntryVersion>> entryHistory(String entryUuid) {
+    return activeVault.entryHistory(entryUuid);
+  }
+
+  @override
+  Future<void> restoreEntryVersion(String entryUuid, int index) {
+    return activeVault.restoreEntryVersion(entryUuid, index);
+  }
+
+  @override
+  Future<Uint8List?> readAttachment(String entryUuid, String name) {
+    return activeVault.readAttachment(entryUuid, name);
+  }
+
+  @override
+  Future<void> setAttachment(String entryUuid, String name, List<int> bytes) {
+    return activeVault.setAttachment(entryUuid, name, bytes);
+  }
+
+  @override
+  Future<void> removeAttachment(String entryUuid, String name) {
+    return activeVault.removeAttachment(entryUuid, name);
   }
 
   @override
