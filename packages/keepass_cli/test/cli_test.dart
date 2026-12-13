@@ -379,6 +379,7 @@ void main() {
         reason: unrevealedResult.stderr.toString());
     final unrevealedData =
         json.decode(unrevealedResult.stdout as String) as Map<String, dynamic>;
+    expect(unrevealedData['fields']['otp'], '********');
     final unrevealedTotp = unrevealedData['totp'];
     if (unrevealedTotp != null) {
       expect(unrevealedTotp['code'], '********');

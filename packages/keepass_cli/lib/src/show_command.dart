@@ -65,6 +65,12 @@ class ShowCommand extends BaseCommand {
         }
         fields[key] = revealPassword ? entry.getField(key) ?? '' : '********';
       }
+      // Bulk reads leave out KeePassXC's otp field because it holds the
+      // TOTP seed. Show it like the other secrets.
+      final otp = entry.getField('otp');
+      if (otp != null) {
+        fields['otp'] = revealPassword ? otp : '********';
+      }
       if (!revealPassword && totp != null) {
         totp['code'] = '********';
       }

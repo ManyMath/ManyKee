@@ -59,6 +59,13 @@ pub fn read_entry_fields(entry: &Entry) -> EntryReadFields {
     let mut fields = BTreeMap::new();
     let mut protected = BTreeMap::new();
     for (key, value) in &entry.fields {
+        // KeePassXC keeps the otpauth URI, which holds the TOTP seed, in an
+        // `otp` string field. Like the custom-data copy below, it never
+        // leaves through a bulk read; callers get codes from
+        // `read_entry_totp_at`.
+        if key == "otp" {
+            continue;
+        }
         let is_protected = value.is_protected();
         fields.insert(
             key.clone(),
@@ -117,15 +124,9 @@ pub fn read_entry_field(entry: &Entry, field_name: &str) -> Option<String> {
 
 /// Read the live TOTP payload for an entry at a fixed unix timestamp.
 pub fn read_entry_totp_at(entry: &Entry, now: u64) -> Result<Option<EntryTotp>, String> {
-    let Some(raw_otp) = entry
-        .custom_data
-        .get("otp")
-        .and_then(|item| item.value.as_ref())
-        .and_then(|value| match value {
-            CustomDataValue::String(value) => Some(value.as_str()),
-            CustomDataValue::Binary(_) => None,
-        })
-    else {
+    // KeePassXC writes the otpauth URI to the `otp` string field; older
+    // files and some importers keep it in custom data. The field wins.
+    let Some(raw_otp) = entry.get_raw_otp_value() else {
         return Ok(None);
     };
 
@@ -781,6 +782,30 @@ mod tests {
         let (mut root, direct_uuid, _, _) = make_group_tree();
         let error = move_entry(&mut root, direct_uuid, Uuid::new_v4()).unwrap_err();
         assert!(matches!(error, KeePassXcError::GroupNotFound(_)));
+    }
+
+    #[test]
+    fn otp_string_field_gives_codes_and_stays_out_of_bulk_reads() {
+        // KeePassXC stores TOTP settings in the `otp` string field.
+        let mut entry = Entry::new();
+        entry.set_unprotected(fields::TITLE, "KeePassXC TOTP");
+        entry.set_protected(
+            "otp",
+            "otpauth://totp/test?secret=GEZDGNBVGY======&period=30&digits=6&algorithm=SHA1",
+        );
+
+        let payload = read_entry_totp_at(&entry, 1234)
+            .expect("totp payload should parse")
+            .expect("entry should have totp");
+        assert_eq!(payload.code, "528010");
+
+        let read = read_entry_fields(&entry);
+        assert!(!read.fields.contains_key("otp"));
+        assert!(!read.protected.contains_key("otp"));
+        assert_eq!(
+            read.fields.get(fields::TITLE).map(String::as_str),
+            Some("KeePassXC TOTP")
+        );
     }
 
     #[test]
