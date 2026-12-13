@@ -180,12 +180,16 @@ class _UnlockForm extends HookConsumerWidget {
       final vault = ref.read(vaultStateProvider);
       final String? selectedPath;
       try {
-        selectedPath = await FilePicker.platform.saveFile(
-          dialogTitle: 'Create a database',
-          fileName: 'NewDatabase.kdbx',
-          type: FileType.custom,
-          allowedExtensions: const <String>['kdbx'],
-        );
+        // A browser cannot write to a chosen path; the web state downloads
+        // the new file instead.
+        selectedPath = kIsWeb
+            ? _newDatabaseName
+            : await FilePicker.platform.saveFile(
+                dialogTitle: 'Create a database',
+                fileName: _newDatabaseName,
+                type: FileType.custom,
+                allowedExtensions: const <String>['kdbx'],
+              );
       } catch (e) {
         vault.setErrorWithDetail(
           'CREATE_DATABASE_FAILED',
@@ -217,7 +221,7 @@ class _UnlockForm extends HookConsumerWidget {
           detail: truncateErrorDetail(e.toString()),
         );
       }
-      if (vault.errorCode == null && !vault.isLocked) {
+      if (vault.errorCode == null && !vault.isLocked && !kIsWeb) {
         final bookmark = await ref
             .read(securityScopedFileAccessProvider)
             .bookmarkForPath(databasePath);
@@ -322,6 +326,8 @@ class _UnlockForm extends HookConsumerWidget {
   }
 }
 
+const String _newDatabaseName = 'NewDatabase.kdbx';
+
 class _CreateDatabaseRequest {
   const _CreateDatabaseRequest({required this.password});
 
@@ -361,6 +367,10 @@ class _CreateDatabaseDialogContent extends HookWidget {
 
     return MDialogContent(
       title: 'Create database',
+      description: kIsWeb
+          ? 'The new database downloads as $_newDatabaseName. Saving '
+                'changes downloads it again.'
+          : null,
       maxWidth: 380,
       content: Column(
         mainAxisSize: MainAxisSize.min,

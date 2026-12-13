@@ -41,6 +41,9 @@ class WebVaultState extends ManyKeeVaultState {
   bool get reunlockNeedsKeyFile => _unlockedWithKeyFile;
 
   @override
+  bool get supportsDatabaseCreation => true;
+
+  @override
   Stream<int> get progress => _api.progress;
 
   @override
@@ -113,6 +116,63 @@ class WebVaultState extends ManyKeeVaultState {
     notifyListeners();
 
     _scheduleCacheRefresh();
+  }
+
+  /// Creates an empty database and downloads it as [filename], the web's
+  /// stand-in for writing it to a chosen path.
+  @override
+  Future<void> createDatabaseAtPath({
+    required String filePath,
+    required String password,
+    String? filename,
+  }) async {
+    clearError();
+    if (password.isEmpty) {
+      setError(
+        'MISSING_PASSWORD',
+        'Choose a master password before creating a database.',
+      );
+      return;
+    }
+
+    final name = filename ?? filePath;
+    int? createdHandle;
+    try {
+      await _api.init();
+      createdHandle = await _api.createDatabase();
+      handleValue = createdHandle;
+      _lastKeyFileBytes = null;
+      _unlockedWithChallengeResponse = false;
+      _unlockedWithKeyFile = false;
+      _lastFilePath = name;
+      lastFilenameValue = name;
+      _storageProvider.rememberName(name);
+      await loadRootGroupsUsing(_api.listGroups);
+      selectedGroupValue = null;
+      selectedEntryValue = null;
+      await _loadRootEntries();
+      // Like the native state, save before publishing the vault as unlocked.
+      await saveDatabase(password: password);
+      isLockedValue = false;
+      notifyListeners();
+      _scheduleCacheRefresh();
+    } catch (e) {
+      final handleToClose = createdHandle;
+      if (handleToClose != null) {
+        try {
+          await _api.closeDatabase(handleToClose);
+        } catch (_) {}
+      }
+      _lastDbBytes = null;
+      _lastFilePath = null;
+      lastFilenameValue = null;
+      resetBrowsingState();
+      setErrorWithDetail(
+        'CREATE_DATABASE_FAILED',
+        'Could not create the database. Try again.',
+        detail: truncateErrorDetail(e.toString()),
+      );
+    }
   }
 
   @override

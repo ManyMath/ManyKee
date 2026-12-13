@@ -74,6 +74,14 @@ class _FakeKeePassWebApi extends KeePassWebApi {
   }
 
   @override
+  Future<int> createDatabase() async {
+    createdDatabases++;
+    return 9;
+  }
+
+  int createdDatabases = 0;
+
+  @override
   Future<void> dispose() async {}
 }
 
@@ -175,6 +183,36 @@ void main() {
 
     state.openDifferentFile();
     expect(state.reunlockNeedsKeyFile, isFalse);
+  });
+
+  test('creating a database downloads it and opens it', () async {
+    expect(state.supportsDatabaseCreation, isTrue);
+    await state.createDatabaseAtPath(
+      filePath: 'NewDatabase.kdbx',
+      password: 'fresh-pass',
+    );
+
+    expect(state.errorCode, isNull);
+    expect(api.createdDatabases, 1);
+    expect(api.savedPasswords, <String>['fresh-pass']);
+    expect(storage.savedNames, <String>['NewDatabase.kdbx']);
+    expect(state.isLocked, isFalse);
+    expect(state.isDirty, isFalse);
+
+    // The saved bytes are kept, so the new vault can be unlocked again.
+    await state.lock();
+    await state.unlock(password: 'fresh-pass', filename: 'NewDatabase.kdbx');
+    expect(state.isLocked, isFalse);
+  });
+
+  test('creating a database needs a password', () async {
+    await state.createDatabaseAtPath(
+      filePath: 'NewDatabase.kdbx',
+      password: '',
+    );
+    expect(state.errorCode, 'MISSING_PASSWORD');
+    expect(api.createdDatabases, 0);
+    expect(storage.savedNames, isEmpty);
   });
 
   test('a later password-only unlock re-enables saving', () async {
