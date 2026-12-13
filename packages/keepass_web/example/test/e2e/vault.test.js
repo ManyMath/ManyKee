@@ -504,7 +504,8 @@ describe('ManyKee Standalone Web Vault', () => {
 
     server = createStaticServer(BUILD_PATH);
     await new Promise((resolve) => {
-      server.listen(0, '127.0.0.1', resolve);
+      // E2E_PORT pins the port; by default any free port is used.
+      server.listen(Number(process.env.E2E_PORT || 0), '127.0.0.1', resolve);
     });
 
     const address = server.address();
@@ -835,6 +836,10 @@ describe('ManyKee Standalone Web Vault', () => {
       role: 'group',
     });
     await clickNamedNode(page, client, 'Delete Entry', { roles: ['button'] });
+    // Wait for the confirmation, or the second click can land on the
+    // detail pane's Delete Entry button while the dialog is still opening.
+    await waitForAccessibility(page, ({ nodes }) =>
+      nodes.some((node) => node.role === 'alertdialog'));
     await clickNamedNode(page, client, 'Delete Entry', {
       roles: ['button', 'text'],
     });
