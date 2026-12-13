@@ -26,6 +26,16 @@ class _FakeKeePassWebApi extends KeePassWebApi {
   }
 
   @override
+  Future<int> openDatabaseWithKeyFile(
+    List<int> dbBytes, {
+    required String password,
+    required List<int> keyFileBytes,
+  }) async {
+    openedWith = 'key file';
+    return 1;
+  }
+
+  @override
   Future<int> openDatabaseWithChallengeResponse(
     List<int> dbBytes, {
     required String password,
@@ -142,6 +152,29 @@ void main() {
     expect(api.savedPasswords, <String>['demopass']);
     expect(storage.savedNames, <String>['plain.kdbx']);
     expect(state.isDirty, isFalse);
+  });
+
+  test('a key file vault asks for the key file again after locking', () async {
+    await state.unlock(
+      dbBytes: Uint8List(4),
+      password: 'demopass',
+      keyFileBytes: Uint8List.fromList(<int>[7, 7]),
+      filename: 'keyed.kdbx',
+    );
+    expect(api.openedWith, 'key file');
+    await state.lock();
+    expect(state.reunlockNeedsKeyFile, isTrue);
+
+    await state.unlock(
+      password: 'demopass',
+      keyFileBytes: Uint8List.fromList(<int>[7, 7]),
+      filename: 'keyed.kdbx',
+    );
+    expect(state.isLocked, isFalse);
+    expect(api.openedWith, 'key file');
+
+    state.openDifferentFile();
+    expect(state.reunlockNeedsKeyFile, isFalse);
   });
 
   test('a later password-only unlock re-enables saving', () async {

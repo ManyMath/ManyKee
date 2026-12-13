@@ -39,6 +39,11 @@ abstract class ManyKeeVaultState extends VaultState {
   /// the lock screen can offer a quick re-unlock.
   String? get lastFilePath;
 
+  /// Whether unlocking [lastFilePath] again needs its key file chosen again.
+  /// The web state forgets the key file's contents on lock; native states
+  /// remember its path.
+  bool get reunlockNeedsKeyFile => false;
+
   /// YubiKey slot remembered from the last successful unlock, if any. Lets
   /// the re-unlock view show the same touch-prompt hint as the full form.
   String? get lastYubiKeySlot => null;

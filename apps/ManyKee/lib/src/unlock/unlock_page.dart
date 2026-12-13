@@ -140,18 +140,17 @@ class _UnlockForm extends HookConsumerWidget {
     }
 
     Future<void> pickKeyFile() async {
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: const <String>['key', 'keyx', 'xml'],
-        dialogTitle: 'Choose a key file',
-        withData: kIsWeb,
-      );
-      if (result != null && result.files.isNotEmpty) {
-        final file = result.files.single;
-        keyFilePath.value = file.path;
-        keyFileBytes.value = file.bytes;
-        keyFilename.value = file.name;
-      }
+      final file = await _pickKeyFile();
+      if (file == null) return;
+      keyFilePath.value = file.path;
+      keyFileBytes.value = file.bytes;
+      keyFilename.value = file.name;
+    }
+
+    void clearKeyFile() {
+      keyFilePath.value = null;
+      keyFileBytes.value = null;
+      keyFilename.value = null;
     }
 
     Future<void> unlock() async {
@@ -278,19 +277,13 @@ class _UnlockForm extends HookConsumerWidget {
           ),
         ),
         const SizedBox(height: 16),
-        MField(
+        _KeyFileField(
           label: 'Key file (optional)',
+          filename: keyFilename.value,
           focusNode: keyFileFocus,
           enabled: !busy,
-          child: MButton(
-            focusNode: keyFileFocus,
-            variant: MButtonVariant.outline,
-            onPressed: busy ? null : pickKeyFile,
-            child: Text(
-              keyFilename.value ?? 'Choose key file…',
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
+          onChoose: pickKeyFile,
+          onClear: clearKeyFile,
         ),
         const SizedBox(height: 16),
         MField(
@@ -430,9 +423,20 @@ class _ReUnlockForm extends HookConsumerWidget {
     final passwordController = _usePasswordController();
     final passwordValue = useMControllerValue(passwordController);
     final passwordFocus = useFocusNode();
+    final keyFileFocus = useFocusNode();
+    final keyFile = useState<PlatformFile?>(null);
 
     final filePath = vault.lastFilePath!;
-    final canUnlock = passwordValue.isNotEmpty && !unlocking.value;
+    final needsKeyFile = vault.reunlockNeedsKeyFile;
+    final canUnlock =
+        passwordValue.isNotEmpty &&
+        (!needsKeyFile || keyFile.value != null) &&
+        !unlocking.value;
+
+    Future<void> pickKeyFile() async {
+      final file = await _pickKeyFile();
+      if (file != null) keyFile.value = file;
+    }
 
     Future<void> unlock() async {
       if (!canUnlock) return;
@@ -442,6 +446,7 @@ class _ReUnlockForm extends HookConsumerWidget {
         unlocking: unlocking,
         passwordController: passwordController,
         filePath: filePath,
+        keyFileBytes: needsKeyFile ? keyFile.value?.bytes : null,
       );
     }
 
@@ -451,6 +456,19 @@ class _ReUnlockForm extends HookConsumerWidget {
       children: <Widget>[
         MSectionHeader(title: 'Vault locked', description: filePath),
         const SizedBox(height: 24),
+        // On the web the key file is forgotten on lock, so it is asked for
+        // again.
+        if (needsKeyFile) ...<Widget>[
+          _KeyFileField(
+            label: 'Key file',
+            filename: keyFile.value?.name,
+            focusNode: keyFileFocus,
+            enabled: !unlocking.value,
+            onChoose: pickKeyFile,
+            onClear: () => keyFile.value = null,
+          ),
+          const SizedBox(height: 16),
+        ],
         MField(
           label: 'Master password',
           focusNode: passwordFocus,
@@ -480,6 +498,68 @@ class _ReUnlockForm extends HookConsumerWidget {
           child: const Text('Open different database'),
         ),
       ],
+    );
+  }
+}
+
+Future<PlatformFile?> _pickKeyFile() async {
+  final result = await FilePicker.platform.pickFiles(
+    type: FileType.custom,
+    allowedExtensions: const <String>['key', 'keyx', 'xml'],
+    dialogTitle: 'Choose a key file',
+    withData: kIsWeb,
+  );
+  if (result == null || result.files.isEmpty) return null;
+  return result.files.single;
+}
+
+/// A key file picker that shows the chosen file's name and can be cleared.
+class _KeyFileField extends StatelessWidget {
+  const _KeyFileField({
+    required this.label,
+    required this.filename,
+    required this.focusNode,
+    required this.enabled,
+    required this.onChoose,
+    required this.onClear,
+  });
+
+  final String label;
+  final String? filename;
+  final FocusNode focusNode;
+  final bool enabled;
+  final VoidCallback onChoose;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    return MField(
+      label: label,
+      focusNode: focusNode,
+      enabled: enabled,
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: MButton(
+              focusNode: focusNode,
+              variant: MButtonVariant.outline,
+              onPressed: enabled ? onChoose : null,
+              child: Text(
+                filename ?? 'Choose key file…',
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+          if (filename != null) ...<Widget>[
+            const SizedBox(width: 8),
+            MIconButton(
+              icon: MIconData.close,
+              label: 'Remove key file',
+              onPressed: enabled ? onClear : null,
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
@@ -726,7 +806,9 @@ Future<void> _runUnlock({
       return;
     }
     effectiveFilePath = securityScopedAccess?.path ?? filePath;
-    if (dbBytes != null) {
+    // Key file bytes only exist on the web, where the state also keeps the
+    // database bytes, so a re-unlock with a key file goes through unlock().
+    if (dbBytes != null || keyFileBytes != null) {
       await vault.unlock(
         dbBytes: dbBytes,
         filePath: effectiveFilePath,

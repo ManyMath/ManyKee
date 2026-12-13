@@ -46,8 +46,16 @@ class FakeVaultState extends ManyKeeVaultState {
     this.searchableEntries = const <VaultEntry>[],
     this.initialGroups,
     this.initialEntries,
+    this.reunlockKeyFile = false,
     String? initialFilePath,
   }) : _lastFilePath = initialFilePath;
+
+  /// Stands in for the web state, which asks for the key file again.
+  final bool reunlockKeyFile;
+  Uint8List? lastUnlockKeyFileBytes;
+
+  @override
+  bool get reunlockNeedsKeyFile => reunlockKeyFile;
 
   final String acceptedPassword;
   final List<Map<String, dynamic>> yubiKeys;
@@ -126,6 +134,7 @@ class FakeVaultState extends ManyKeeVaultState {
     String? challengeResponseHex,
     String? filename,
   }) {
+    lastUnlockKeyFileBytes = keyFileBytes;
     return unlockFromPath(filePath: filePath!, password: password);
   }
 
@@ -670,6 +679,87 @@ void main() {
     await tester.pump();
     expect(find.text('Example'), findsOneWidget);
   });
+
+  testWidgets('a chosen key file can be removed again', (tester) async {
+    FilePicker.platform = _FakeFilePicker(
+      pickFiles: <PlatformFile>[
+        PlatformFile(name: 'vault.kdbx', path: '/tmp/vault.kdbx', size: 0),
+        PlatformFile(name: 'wrong.keyx', path: '/tmp/wrong.keyx', size: 0),
+      ],
+    );
+    addTearDown(() => FilePicker.platform = _FakeFilePicker());
+    final state = FakeVaultState();
+    await tester.pumpWidget(appWith(state));
+    await tester.pump();
+
+    await tester.tap(find.text('Choose file…'));
+    await tester.pump();
+    expect(find.bySemanticsLabel('Remove key file'), findsNothing);
+    await tester.tap(find.text('Choose key file…'));
+    await tester.pump();
+    expect(find.text('wrong.keyx'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Remove key file').last);
+    await tester.pump();
+    expect(find.text('Choose key file…'), findsOneWidget);
+    expect(find.bySemanticsLabel('Remove key file'), findsNothing);
+
+    await tester.enterText(find.byType(EditableText), 'correct');
+    await tester.pump();
+    await tester.ensureVisible(find.text('Unlock'));
+    await tester.tap(find.text('Unlock'));
+    await tester.pump();
+    await tester.pump();
+    expect(state.isLocked, isFalse);
+    expect(state.lastUnlockKeyFilePath, isNull);
+  });
+
+  testWidgets('re-unlock asks for the key file again when it was forgotten', (
+    tester,
+  ) async {
+    final keyBytes = Uint8List.fromList(<int>[1, 2, 3]);
+    FilePicker.platform = _FakeFilePicker(
+      pickFiles: <PlatformFile>[
+        PlatformFile(name: 'vault.keyx', size: 3, bytes: keyBytes),
+      ],
+    );
+    addTearDown(() => FilePicker.platform = _FakeFilePicker());
+    final state = FakeVaultState(
+      initialFilePath: 'vault.kdbx',
+      reunlockKeyFile: true,
+    );
+    await tester.pumpWidget(appWith(state));
+
+    expect(find.text('Vault locked'), findsOneWidget);
+    expect(find.text('Key file'), findsOneWidget);
+    await tester.enterText(find.byType(EditableText), 'correct');
+    await tester.pump();
+    final unlock = find.widgetWithText(MButton, 'Unlock');
+    expect(tester.widget<MButton>(unlock).onPressed, isNull);
+
+    await tester.tap(find.text('Choose key file…'));
+    await tester.pump();
+    expect(find.text('vault.keyx'), findsOneWidget);
+    expect(tester.widget<MButton>(unlock).onPressed, isNotNull);
+    await tester.tap(unlock);
+    await tester.pump();
+    await tester.pump();
+
+    expect(state.isLocked, isFalse);
+    expect(state.lastUnlockKeyFileBytes, keyBytes);
+  });
+
+  testWidgets(
+    're-unlock asks only for the password when nothing was forgotten',
+    (tester) async {
+      await tester.pumpWidget(
+        appWith(FakeVaultState(initialFilePath: '/tmp/vault.kdbx')),
+      );
+      expect(find.text('Vault locked'), findsOneWidget);
+      expect(find.text('Key file'), findsNothing);
+      expect(find.text('Choose key file…'), findsNothing);
+    },
+  );
 
   testWidgets('unlock can combine key file and YubiKey credentials', (
     tester,

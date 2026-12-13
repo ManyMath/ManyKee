@@ -190,6 +190,9 @@ class VaultSessionsController extends ManyKeeVaultState {
   String? get lastYubiKeySlot => activeVault.lastYubiKeySlot;
 
   @override
+  bool get reunlockNeedsKeyFile => activeVault.reunlockNeedsKeyFile;
+
+  @override
   Stream<int> get progress => activeVault.progress;
 
   @override

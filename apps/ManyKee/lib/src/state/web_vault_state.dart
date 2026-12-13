@@ -29,12 +29,16 @@ class WebVaultState extends ManyKeeVaultState {
   // The wasm save path cannot write a challenge-response factor, so saving a
   // vault unlocked with one would silently strip the YubiKey requirement.
   bool _unlockedWithChallengeResponse = false;
+  bool _unlockedWithKeyFile = false;
   bool _disposed = false;
 
   Uint8List? get lastDbBytes => _lastDbBytes;
 
   @override
   String? get lastFilePath => _lastFilePath;
+
+  @override
+  bool get reunlockNeedsKeyFile => _unlockedWithKeyFile;
 
   @override
   Stream<int> get progress => _api.progress;
@@ -91,6 +95,7 @@ class WebVaultState extends ManyKeeVaultState {
         ? null
         : Uint8List.fromList(keyFileBytes);
     _unlockedWithChallengeResponse = challengeResponseHex != null;
+    _unlockedWithKeyFile = keyFileBytes != null;
     _lastFilePath = filename ?? filePath;
     _storageProvider.rememberName(filename ?? filePath);
     handleValue = handle;
@@ -136,6 +141,7 @@ class WebVaultState extends ManyKeeVaultState {
     _lastDbBytes = null;
     _lastKeyFileBytes = null;
     _unlockedWithChallengeResponse = false;
+    _unlockedWithKeyFile = false;
     _lastFilePath = null;
     lastFilenameValue = null;
     clearError();
