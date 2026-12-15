@@ -15,6 +15,10 @@ class GroupTree extends HookWidget {
     this.onRenameGroup,
     this.onMoveGroup,
     this.onDeleteGroup,
+    this.onRestoreGroup,
+    this.onDeleteGroupForGood,
+    this.onEmptyRecycleBin,
+    this.recycleBinUuid,
     super.key,
   });
 
@@ -31,6 +35,21 @@ class GroupTree extends HookWidget {
   final ValueChanged<VaultGroup>? onMoveGroup;
   final ValueChanged<VaultGroup>? onDeleteGroup;
 
+  /// For groups in the Recycle Bin: move back to where it was deleted from.
+  final ValueChanged<VaultGroup>? onRestoreGroup;
+
+  /// For groups in the Recycle Bin: delete for good.
+  final ValueChanged<VaultGroup>? onDeleteGroupForGood;
+
+  /// For the Recycle Bin itself: delete everything in it for good.
+  final ValueChanged<VaultGroup>? onEmptyRecycleBin;
+
+  /// The Recycle Bin group, if the database has one. The bin and the groups
+  /// in it get only the actions that make sense there: nothing can be
+  /// created or renamed in them, groups in it can be restored, moved or
+  /// deleted for good, and the bin itself can be emptied.
+  final String? recycleBinUuid;
+
   @override
   Widget build(BuildContext context) {
     final collapsed = useState(const <String>{});
@@ -44,7 +63,9 @@ class GroupTree extends HookWidget {
     }
 
     final rows = <Widget>[];
-    void addGroup(VaultGroup group, int depth) {
+    void addGroup(VaultGroup group, int depth, {required bool inBin}) {
+      final isBin = group.uuid == recycleBinUuid;
+      final ordinary = !isBin && !inBin;
       rows.add(
         _GroupRow(
           group: group,
@@ -53,21 +74,39 @@ class GroupTree extends HookWidget {
           expanded: !collapsed.value.contains(group.uuid),
           onTap: () => onSelect(group),
           onToggle: group.children.isEmpty ? null : () => toggle(group.uuid),
-          onAddSubgroup: onAddGroup == null ? null : () => onAddGroup!(group),
-          onRename: onRenameGroup == null ? null : () => onRenameGroup!(group),
-          onMove: onMoveGroup == null ? null : () => onMoveGroup!(group),
-          onDelete: onDeleteGroup == null ? null : () => onDeleteGroup!(group),
+          onAddSubgroup: onAddGroup == null || !ordinary
+              ? null
+              : () => onAddGroup!(group),
+          onRename: onRenameGroup == null || !ordinary
+              ? null
+              : () => onRenameGroup!(group),
+          // Moving a group out of the bin is how it comes back.
+          onMove: onMoveGroup == null || isBin
+              ? null
+              : () => onMoveGroup!(group),
+          onDelete: onDeleteGroup == null || !ordinary
+              ? null
+              : () => onDeleteGroup!(group),
+          onRestore: onRestoreGroup == null || !inBin
+              ? null
+              : () => onRestoreGroup!(group),
+          onDeleteForGood: onDeleteGroupForGood == null || !inBin
+              ? null
+              : () => onDeleteGroupForGood!(group),
+          onEmpty: onEmptyRecycleBin == null || !isBin
+              ? null
+              : () => onEmptyRecycleBin!(group),
         ),
       );
       if (!collapsed.value.contains(group.uuid)) {
         for (final child in group.children) {
-          addGroup(child, depth + 1);
+          addGroup(child, depth + 1, inBin: inBin || isBin);
         }
       }
     }
 
     for (final group in groups) {
-      addGroup(group, 0);
+      addGroup(group, 0, inBin: false);
     }
 
     return Column(
@@ -131,6 +170,9 @@ class _GroupRow extends HookWidget {
     this.onRename,
     this.onMove,
     this.onDelete,
+    this.onRestore,
+    this.onDeleteForGood,
+    this.onEmpty,
   });
 
   final VaultGroup group;
@@ -143,12 +185,19 @@ class _GroupRow extends HookWidget {
   final VoidCallback? onRename;
   final VoidCallback? onMove;
   final VoidCallback? onDelete;
+  final VoidCallback? onRestore;
+  final VoidCallback? onDeleteForGood;
+  final VoidCallback? onEmpty;
 
-  bool get _hasActions =>
-      onAddSubgroup != null ||
+  bool get _hasMenu =>
       onRename != null ||
       onMove != null ||
-      onDelete != null;
+      onDelete != null ||
+      onRestore != null ||
+      onDeleteForGood != null ||
+      onEmpty != null;
+
+  bool get _hasActions => onAddSubgroup != null || _hasMenu;
 
   @override
   Widget build(BuildContext context) {
@@ -171,7 +220,7 @@ class _GroupRow extends HookWidget {
         MInputModalityScope.resolve(context, null) == MInputModality.touch;
     final buttonSize = touch ? MButtonSize.md : MButtonSize.xs;
     final buttonEdge = touch ? 44.0 : 24.0;
-    final hasMenu = onRename != null || onMove != null || onDelete != null;
+    final hasMenu = _hasMenu;
     final buttonCount = (onAddSubgroup != null ? 1 : 0) + (hasMenu ? 1 : 0);
 
     return Stack(
@@ -227,6 +276,9 @@ class _GroupRow extends HookWidget {
                   onRename: onRename,
                   onMove: onMove,
                   onDelete: onDelete,
+                  onRestore: onRestore,
+                  onDeleteForGood: onDeleteForGood,
+                  onEmpty: onEmpty,
                 ),
             ],
           ),
@@ -243,6 +295,9 @@ class _GroupOverflowButton extends HookWidget {
     required this.onRename,
     required this.onMove,
     required this.onDelete,
+    required this.onRestore,
+    required this.onDeleteForGood,
+    required this.onEmpty,
   });
 
   final String groupName;
@@ -250,6 +305,9 @@ class _GroupOverflowButton extends HookWidget {
   final VoidCallback? onRename;
   final VoidCallback? onMove;
   final VoidCallback? onDelete;
+  final VoidCallback? onRestore;
+  final VoidCallback? onDeleteForGood;
+  final VoidCallback? onEmpty;
 
   @override
   Widget build(BuildContext context) {
@@ -265,6 +323,14 @@ class _GroupOverflowButton extends HookWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
+            if (onRestore != null)
+              _MenuAction(
+                label: 'Restore group',
+                onPressed: () {
+                  close();
+                  onRestore!();
+                },
+              ),
             if (onRename != null)
               _MenuAction(
                 label: 'Rename group',
@@ -288,6 +354,24 @@ class _GroupOverflowButton extends HookWidget {
                 onPressed: () {
                   close();
                   onDelete!();
+                },
+              ),
+            if (onDeleteForGood != null)
+              _MenuAction(
+                label: 'Delete for good',
+                destructive: true,
+                onPressed: () {
+                  close();
+                  onDeleteForGood!();
+                },
+              ),
+            if (onEmpty != null)
+              _MenuAction(
+                label: 'Empty Recycle Bin',
+                destructive: true,
+                onPressed: () {
+                  close();
+                  onEmpty!();
                 },
               ),
           ],

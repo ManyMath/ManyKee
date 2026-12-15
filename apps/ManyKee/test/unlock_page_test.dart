@@ -297,6 +297,59 @@ class FakeVaultState extends ManyKeeVaultState {
     updatedProtectedFields.add(Set<String>.of(protectedFields));
     markDirty();
   }
+
+  /// Every Recycle Bin, history and attachment call, in order.
+  final List<String> calls = <String>[];
+  bool binEnabled = true;
+  Map<String, int> entryCounts = <String, int>{};
+
+  @override
+  String? get recycleBinUuid {
+    for (final group in groups) {
+      if (group.name == 'Recycle Bin') return group.uuid;
+    }
+    return null;
+  }
+
+  @override
+  bool get recycleBinEnabled => binEnabled;
+
+  void replaceGroups(List<VaultGroup> groups) {
+    groupsValue = groups;
+    notifyListeners();
+  }
+
+  Future<void> _record(String call) async {
+    calls.add(call);
+    markDirty();
+  }
+
+  @override
+  Future<void> deleteEntry(String entryUuid) => _record('delete $entryUuid');
+
+  @override
+  Future<void> deleteGroup(String groupUuid) => _record('delete $groupUuid');
+
+  @override
+  Future<void> deleteEntryPermanently(String entryUuid) =>
+      _record('purge $entryUuid');
+
+  @override
+  Future<void> deleteGroupPermanently(String groupUuid) =>
+      _record('purge $groupUuid');
+
+  @override
+  Future<void> restoreEntry(String entryUuid) => _record('restore $entryUuid');
+
+  @override
+  Future<void> restoreGroup(String groupUuid) => _record('restore $groupUuid');
+
+  @override
+  Future<void> emptyRecycleBin() => _record('empty');
+
+  @override
+  Future<int> countEntries(String groupUuid) async =>
+      entryCounts[groupUuid] ?? 0;
 }
 
 class _FakeFilePicker extends FilePicker {

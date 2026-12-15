@@ -380,6 +380,11 @@ class VaultSessionsController extends ManyKeeVaultState {
   }
 
   @override
+  Future<int> countEntries(String groupUuid) {
+    return activeVault.countEntries(groupUuid);
+  }
+
+  @override
   Future<void> emptyRecycleBin() {
     return activeVault.emptyRecycleBin();
   }

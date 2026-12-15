@@ -361,6 +361,11 @@ class NativeVaultState extends ManyKeeVaultState {
   }
 
   @override
+  Future<int> countEntries(String groupUuid) async {
+    return (await _api.listEntries(_requireHandle(), groupUuid)).length;
+  }
+
+  @override
   Future<void> emptyRecycleBin() async {
     await _api.emptyRecycleBin(_requireHandle());
     await _afterTreeChange();

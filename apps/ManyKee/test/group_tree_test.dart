@@ -12,6 +12,9 @@ final _groups = <VaultGroup>[
 Widget _tree({
   required List<String> selected,
   MInputModality modality = MInputModality.mouse,
+  List<VaultGroup>? groups,
+  String? recycleBinUuid,
+  List<String>? calls,
 }) {
   return MWidgetsApp(
     home: MInputModalityScope(
@@ -20,14 +23,18 @@ Widget _tree({
         width: 320,
         height: 400,
         child: GroupTree(
-          groups: _groups,
+          groups: groups ?? _groups,
           selectedUuid: 'g1',
+          recycleBinUuid: recycleBinUuid,
           onSelect: (group) => selected.add(group.uuid),
           onSelectRoot: () {},
           onAddGroup: (_) {},
           onRenameGroup: (_) {},
           onMoveGroup: (_) {},
           onDeleteGroup: (_) {},
+          onRestoreGroup: (group) => calls?.add('restore ${group.uuid}'),
+          onDeleteGroupForGood: (group) => calls?.add('purge ${group.uuid}'),
+          onEmptyRecycleBin: (group) => calls?.add('empty ${group.uuid}'),
         ),
       ),
     ),
@@ -93,5 +100,65 @@ void main() {
     );
     expect(size.width, greaterThanOrEqualTo(44));
     expect(size.height, greaterThanOrEqualTo(44));
+  });
+
+  testWidgets('the Recycle Bin offers only what makes sense there', (
+    tester,
+  ) async {
+    final groups = <VaultGroup>[
+      VaultGroup(uuid: 'g1', name: 'Personal'),
+      VaultGroup(
+        uuid: 'bin',
+        name: 'Recycle Bin',
+        children: <VaultGroup>[VaultGroup(uuid: 'old', name: 'Old stuff')],
+      ),
+    ];
+    final calls = <String>[];
+    await tester.pumpWidget(
+      _tree(
+        selected: <String>[],
+        groups: groups,
+        recycleBinUuid: 'bin',
+        calls: calls,
+      ),
+    );
+
+    // Ordinary groups keep every action, and nothing bin-only.
+    expect(find.bySemanticsLabel('New subgroup in Personal'), findsWidgets);
+    await tester.tap(find.bySemanticsLabel('Actions for Personal').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Delete group'), findsOneWidget);
+    expect(find.text('Restore group'), findsNothing);
+    expect(find.text('Delete for good'), findsNothing);
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
+
+    // Nothing is created in the bin or in the groups inside it.
+    expect(find.bySemanticsLabel('New subgroup in Recycle Bin'), findsNothing);
+    expect(find.bySemanticsLabel('New subgroup in Old stuff'), findsNothing);
+
+    // The bin itself can only be emptied.
+    await tester.tap(find.bySemanticsLabel('Actions for Recycle Bin').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Rename group'), findsNothing);
+    expect(find.text('Move group'), findsNothing);
+    expect(find.text('Delete group'), findsNothing);
+    await tester.tap(find.text('Empty Recycle Bin'));
+    await tester.pumpAndSettle();
+
+    // A group in the bin can be restored, moved out or deleted for good.
+    await tester.tap(find.bySemanticsLabel('Actions for Old stuff').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Move group'), findsOneWidget);
+    expect(find.text('Rename group'), findsNothing);
+    expect(find.text('Delete group'), findsNothing);
+    await tester.tap(find.text('Restore group'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Actions for Old stuff').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete for good'));
+    await tester.pumpAndSettle();
+
+    expect(calls, <String>['empty bin', 'restore old', 'purge old']);
   });
 }

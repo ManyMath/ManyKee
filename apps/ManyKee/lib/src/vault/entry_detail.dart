@@ -17,7 +17,9 @@ class EntryDetail extends HookConsumerWidget {
     required this.sessionIdentity,
     this.onEditEntry,
     this.onMoveEntry,
+    this.onRestoreEntry,
     this.onDeleteEntry,
+    this.deletesForGood = false,
     super.key,
   });
 
@@ -25,7 +27,13 @@ class EntryDetail extends HookConsumerWidget {
   final Object sessionIdentity;
   final VoidCallback? onEditEntry;
   final VoidCallback? onMoveEntry;
+
+  /// Moves the entry out of the Recycle Bin. Set only for entries in it.
+  final VoidCallback? onRestoreEntry;
   final VoidCallback? onDeleteEntry;
+
+  /// Whether deleting skips the Recycle Bin, which the button's label says.
+  final bool deletesForGood;
 
   static const Set<String> _standardFields = <String>{
     'Title',
@@ -255,6 +263,16 @@ class EntryDetail extends HookConsumerWidget {
                 label: 'Edit entry',
                 onPressed: onEditEntry,
               ),
+            // A word, not an icon: the restore glyph reads as a window
+            // control.
+            if (onRestoreEntry != null)
+              MButton(
+                variant: MButtonVariant.outline,
+                size: MButtonSize.sm,
+                semanticLabel: 'Restore entry',
+                onPressed: onRestoreEntry,
+                child: const Text('Restore'),
+              ),
             if (onMoveEntry != null)
               MIconButton(
                 icon: MIconData.arrowRight,
@@ -264,7 +282,9 @@ class EntryDetail extends HookConsumerWidget {
             if (onDeleteEntry != null)
               MIconButton(
                 icon: MIconData.trash,
-                label: 'Delete entry',
+                label: deletesForGood
+                    ? 'Delete entry for good'
+                    : 'Delete entry',
                 onPressed: onDeleteEntry,
               ),
           ],

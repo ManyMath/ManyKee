@@ -17,8 +17,11 @@ void main() {
       'delete the entry',
       Exception('KeePassError(-11): Recycle bin is not enabled'),
     );
-    expect(message, startsWith('Could not delete the entry. The Recycle Bin'));
-    expect(message, isNot(contains('KeePassError')));
+    expect(
+      message,
+      'Could not delete the entry. The Recycle Bin is turned off in this '
+      'database.',
+    );
   });
 
   test('messages the app wrote for people are kept', () {

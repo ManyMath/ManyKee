@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keepass_ui/keepass_ui.dart' show VaultEntry, VaultGroup;
@@ -731,6 +731,29 @@ void main() {
     expect(find.text(saved), findsNothing);
   });
 
+  testWidgets('a failed save names what failed without the raw error', (
+    tester,
+  ) async {
+    final state = FakeVaultState(initialFilePath: '/tmp/vault.kdbx')
+      ..saveError = Exception('KeePassError(-4): Failed to save database: io');
+    await _unlockVault(tester, state);
+    state.makeDirty();
+    await tester.pump();
+
+    await tester.tap(find.text('Save changes'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText).last, 'correct');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(MButton, 'Save').last);
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Could not save the changes.'), findsOneWidget);
+    expect(find.textContaining('KeePassError'), findsNothing);
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('expiry and attachments are not shown as custom fields', (
     tester,
   ) async {
@@ -753,27 +776,209 @@ void main() {
     expect(find.text('attachments'), findsNothing);
   });
 
-  testWidgets('a failed save names what failed without the raw error', (
+  testWidgets('delete says where things go, and the bin deletes for good', (
     tester,
   ) async {
-    final state = FakeVaultState(initialFilePath: '/tmp/vault.kdbx')
-      ..saveError = Exception('KeePassError(-4): Failed to save database: io');
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final state = FakeVaultState(
+      initialFilePath: '/tmp/vault.kdbx',
+      initialGroups: <VaultGroup>[
+        VaultGroup(uuid: 'g1', name: 'General'),
+        VaultGroup(
+          uuid: 'bin',
+          name: 'Recycle Bin',
+          children: <VaultGroup>[VaultGroup(uuid: 'old', name: 'Old')],
+        ),
+      ],
+    );
     await _unlockVault(tester, state);
-    state.makeDirty();
-    await tester.pump();
 
-    await tester.tap(find.text('Save changes'));
+    await tester.tap(find.text('Example'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.bySemanticsLabel('Restore entry'), findsNothing);
+    await tester.tap(find.bySemanticsLabel('Delete entry').last);
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(EditableText).last, 'correct');
-    await tester.pump();
-    await tester.tap(find.widgetWithText(MButton, 'Save').last);
-    await tester.pump();
-    await tester.pump();
+    expect(find.text('Example will move to the Recycle Bin.'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
 
-    expect(find.text('Could not save the changes.'), findsOneWidget);
-    expect(find.textContaining('KeePassError'), findsNothing);
-    await tester.pump(const Duration(seconds: 5));
+    await tester.tap(find.bySemanticsLabel('Actions for General').last);
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete group'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('General and everything in it will move to the Recycle Bin.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
+    // A group in the bin is deleted for good, after saying so.
+    await tester.tap(find.bySemanticsLabel('Actions for Old').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Delete group'), findsNothing);
+    await tester.tap(find.text('Delete for good'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Old and everything in it will be deleted for good. '
+        "This can't be undone.",
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.widgetWithText(MButton, 'Delete'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.bySemanticsLabel('Actions for Old').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Restore group'));
+    await tester.pumpAndSettle();
+    expect(find.text('Restored Old.'), findsOneWidget);
+
+    // Nothing new is created in the bin.
+    await tester.tap(find.text('Recycle Bin'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.bySemanticsLabel('New entry'), findsNothing);
+
+    // An entry in the bin is restored, or deleted for good.
+    state.selectEntry(
+      VaultEntry(
+        uuid: 'e2',
+        title: 'Deleted',
+        username: '',
+        url: '',
+        groupUuid: 'old',
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.bySemanticsLabel('Edit entry'), findsWidgets);
+    expect(find.bySemanticsLabel('Delete entry'), findsNothing);
+    await tester.tap(find.bySemanticsLabel('Delete entry for good').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Delete entry for good?'), findsOneWidget);
+    expect(
+      find.text("Deleted will be deleted for good. This can't be undone."),
+      findsOneWidget,
+    );
+    await tester.tap(find.widgetWithText(MButton, 'Delete'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Restore entry').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Restored Deleted.'), findsOneWidget);
+
+    expect(state.calls, <String>[
+      'purge old',
+      'restore old',
+      'purge e2',
+      'restore e2',
+    ]);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('emptying the Recycle Bin names what goes', (tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final state = FakeVaultState(
+      initialFilePath: '/tmp/vault.kdbx',
+      initialGroups: <VaultGroup>[
+        VaultGroup(uuid: 'g1', name: 'General'),
+        VaultGroup(uuid: 'bin', name: 'Recycle Bin'),
+      ],
+    );
+    await _unlockVault(tester, state);
+
+    await tester.tap(find.bySemanticsLabel('Actions for Recycle Bin').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Empty Recycle Bin'));
+    await tester.pumpAndSettle();
+    expect(find.text('The Recycle Bin is already empty.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+
+    state.entryCounts = <String, int>{'bin': 2};
+    await tester.tap(find.bySemanticsLabel('Actions for Recycle Bin').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Empty Recycle Bin'));
+    await tester.pumpAndSettle();
+    expect(find.text('Empty the Recycle Bin?'), findsOneWidget);
+    expect(
+      find.text("2 entries will be deleted for good. This can't be undone."),
+      findsOneWidget,
+    );
+    await tester.tap(find.widgetWithText(MButton, 'Empty'));
+    await tester.pumpAndSettle();
+    expect(state.calls, <String>['empty']);
+
+    // One group reads as "it", more as "them".
+    state.entryCounts = <String, int>{};
+    state.replaceGroups(<VaultGroup>[
+      VaultGroup(uuid: 'g1', name: 'General'),
+      VaultGroup(
+        uuid: 'bin',
+        name: 'Recycle Bin',
+        children: <VaultGroup>[VaultGroup(uuid: 'old', name: 'Old')],
+      ),
+    ]);
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Actions for Recycle Bin').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Empty Recycle Bin'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'the group Old, with everything in it, will be deleted for good. '
+        "This can't be undone.",
+      ),
+      findsNothing,
+    );
+    expect(
+      find.text(
+        'The group Old, with everything in it, will be deleted for good. '
+        "This can't be undone.",
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('with the Recycle Bin off, delete says it is for good', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final state = FakeVaultState(
+      initialFilePath: '/tmp/vault.kdbx',
+      initialGroups: <VaultGroup>[VaultGroup(uuid: 'g1', name: 'General')],
+    )..binEnabled = false;
+    await _unlockVault(tester, state);
+
+    await tester.tap(find.text('Example'));
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Delete entry for good').last);
+    await tester.pumpAndSettle();
+    expect(
+      find.text("Example will be deleted for good. This can't be undone."),
+      findsOneWidget,
+    );
+    await tester.tap(find.widgetWithText(MButton, 'Delete'));
+    await tester.pumpAndSettle();
+    expect(state.calls, <String>['purge e1']);
   });
 
   testWidgets('compact vault navigation fits without layout overflow', (

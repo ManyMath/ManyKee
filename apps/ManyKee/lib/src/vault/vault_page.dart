@@ -41,7 +41,7 @@ String actionErrorMessage(String action, Object error) {
   final raw = error.toString().toLowerCase();
   if (raw.contains('recycle bin is not enabled')) {
     return 'Could not $action. The Recycle Bin is turned off in this '
-        'database, and ManyKee only deletes by moving to it.';
+        'database.';
   }
   // These are written by the app itself for the person using it.
   final message = switch (error) {
@@ -244,16 +244,38 @@ class _VaultActions {
   Future<void> deleteEntry() async {
     final entry = vault.selectedEntry;
     if (entry == null) return;
+    final name = _entryName(entry);
+    final forGood =
+        !vault.recycleBinEnabled || _entryInRecycleBin(vault, entry);
     final confirmed = await showDeleteConfirmDialog(
       context,
-      title: 'Delete entry?',
-      message: entry.title.isEmpty ? '(untitled)' : entry.title,
+      title: forGood ? 'Delete entry for good?' : 'Delete entry?',
+      message: forGood
+          ? '$name will be deleted for good. This can\'t be undone.'
+          : '$name will move to the Recycle Bin.',
     );
     if (!confirmed) return;
     try {
-      await vault.deleteEntry(entry.uuid);
+      if (forGood) {
+        await vault.deleteEntryPermanently(entry.uuid);
+      } else {
+        await vault.deleteEntry(entry.uuid);
+      }
     } catch (error) {
       if (context.mounted) _showActionError(context, error, 'delete the entry');
+    }
+  }
+
+  Future<void> restoreEntry() async {
+    final entry = vault.selectedEntry;
+    if (entry == null) return;
+    try {
+      await vault.restoreEntry(entry.uuid);
+      if (context.mounted) _showDone(context, 'Restored ${_entryName(entry)}.');
+    } catch (error) {
+      if (context.mounted) {
+        _showActionError(context, error, 'restore the entry');
+      }
     }
   }
 
@@ -302,18 +324,124 @@ class _VaultActions {
   }
 
   Future<void> deleteGroup(VaultGroup group) async {
+    final forGood = !vault.recycleBinEnabled;
     final confirmed = await showDeleteConfirmDialog(
       context,
-      title: 'Delete group?',
-      message: '${group.name} and everything inside it will be deleted.',
+      title: forGood ? 'Delete group for good?' : 'Delete group?',
+      message: forGood
+          ? '${group.name} and everything in it will be deleted for good. '
+                'This can\'t be undone.'
+          : '${group.name} and everything in it will move to the Recycle Bin.',
     );
     if (!confirmed) return;
     try {
-      await vault.deleteGroup(group.uuid);
+      if (forGood) {
+        await vault.deleteGroupPermanently(group.uuid);
+      } else {
+        await vault.deleteGroup(group.uuid);
+      }
     } catch (error) {
       if (context.mounted) _showActionError(context, error, 'delete the group');
     }
   }
+
+  Future<void> deleteGroupForGood(VaultGroup group) async {
+    final confirmed = await showDeleteConfirmDialog(
+      context,
+      title: 'Delete group for good?',
+      message:
+          '${group.name} and everything in it will be deleted for good. '
+          'This can\'t be undone.',
+    );
+    if (!confirmed) return;
+    try {
+      await vault.deleteGroupPermanently(group.uuid);
+    } catch (error) {
+      if (context.mounted) _showActionError(context, error, 'delete the group');
+    }
+  }
+
+  Future<void> restoreGroup(VaultGroup group) async {
+    try {
+      await vault.restoreGroup(group.uuid);
+      if (context.mounted) _showDone(context, 'Restored ${group.name}.');
+    } catch (error) {
+      if (context.mounted) {
+        _showActionError(context, error, 'restore the group');
+      }
+    }
+  }
+
+  Future<void> emptyRecycleBin(VaultGroup bin) async {
+    final int entryCount;
+    try {
+      entryCount = await vault.countEntries(bin.uuid);
+    } catch (error) {
+      if (context.mounted) {
+        _showActionError(context, error, 'empty the Recycle Bin');
+      }
+      return;
+    }
+    if (!context.mounted) return;
+    final contents = _binContents(entryCount, bin.children);
+    if (contents == null) {
+      _showDone(context, 'The Recycle Bin is already empty.');
+      return;
+    }
+    final confirmed = await showDeleteConfirmDialog(
+      context,
+      title: 'Empty the Recycle Bin?',
+      message:
+          '${contents[0].toUpperCase()}${contents.substring(1)} will be '
+          'deleted for good. This can\'t be undone.',
+      submitLabel: 'Empty',
+    );
+    if (!confirmed) return;
+    try {
+      await vault.emptyRecycleBin();
+    } catch (error) {
+      if (context.mounted) {
+        _showActionError(context, error, 'empty the Recycle Bin');
+      }
+    }
+  }
+}
+
+String _entryName(VaultEntry entry) =>
+    entry.title.isEmpty || entry.titleProtected ? 'This entry' : entry.title;
+
+/// What emptying the bin deletes, as a sentence subject: "2 entries and the
+/// group Old". Null when the bin is empty.
+String? _binContents(int entryCount, List<VaultGroup> groups) {
+  final parts = <String>[
+    if (entryCount == 1)
+      '1 entry'
+    else if (entryCount > 1)
+      '$entryCount entries',
+    if (groups.length == 1)
+      'the group ${groups.single.name}'
+    else if (groups.length > 1 && groups.length <= 3)
+      'the groups ${_joinNames(groups.map((group) => group.name).toList())}'
+    else if (groups.length > 3)
+      '${groups.length} groups',
+  ];
+  if (parts.isEmpty) return null;
+  final subject = parts.join(' and ');
+  if (groups.isEmpty) return subject;
+  final inside = groups.length == 1 && entryCount == 0 ? 'it' : 'them';
+  return '$subject, with everything in $inside,';
+}
+
+String _joinNames(List<String> names) => names.length == 2
+    ? '${names[0]} and ${names[1]}'
+    : '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';
+
+void _showDone(BuildContext context, String message) {
+  showMToast(
+    context,
+    builder: (_) => Text(message),
+    duration: const Duration(seconds: 2),
+  );
 }
 
 /// Which pane the stacked (narrow) layout is showing.
@@ -601,6 +729,85 @@ String _entryPaneTitle(ManyKeeVaultState vault) {
   return vault.selectedGroup?.name ?? 'Vault root';
 }
 
+/// The Recycle Bin and every group inside it.
+Set<String> _recycleBinGroupUuids(ManyKeeVaultState vault) {
+  final binUuid = vault.recycleBinUuid;
+  final bin = binUuid == null ? null : _findGroup(vault.groups, binUuid);
+  final uuids = <String>{};
+  void collect(VaultGroup group) {
+    uuids.add(group.uuid);
+    group.children.forEach(collect);
+  }
+
+  if (bin != null) collect(bin);
+  return uuids;
+}
+
+bool _entryInRecycleBin(ManyKeeVaultState vault, VaultEntry entry) {
+  final groupUuid = entry.groupUuid ?? vault.selectedGroup?.uuid;
+  return groupUuid != null && _recycleBinGroupUuids(vault).contains(groupUuid);
+}
+
+/// Whether the entry pane shows a group in the Recycle Bin, where new
+/// entries do not belong.
+bool _browsingRecycleBin(ManyKeeVaultState vault) {
+  final group = vault.selectedGroup;
+  return vault.searchQuery.trim().isEmpty &&
+      group != null &&
+      _recycleBinGroupUuids(vault).contains(group.uuid);
+}
+
+/// The group tree with the vault's actions wired in. [onSelected] runs
+/// after a group or the root is selected, to switch panes.
+Widget _groupTree(
+  ManyKeeVaultState vault,
+  _VaultActions actions, {
+  VoidCallback? onSelected,
+}) {
+  return GroupTree(
+    groups: vault.groups,
+    selectedUuid: vault.selectedGroup?.uuid,
+    rootSelected: vault.selectedGroup == null,
+    onSelectRoot: () {
+      vault.clearSearch();
+      vault.selectRoot();
+      onSelected?.call();
+    },
+    onSelect: (group) {
+      vault.clearSearch();
+      vault.selectGroup(group);
+      onSelected?.call();
+    },
+    onAddGroup: actions.createGroup,
+    onRenameGroup: actions.renameGroup,
+    onMoveGroup: actions.moveGroup,
+    onDeleteGroup: actions.deleteGroup,
+    onRestoreGroup: actions.restoreGroup,
+    onDeleteGroupForGood: actions.deleteGroupForGood,
+    onEmptyRecycleBin: actions.emptyRecycleBin,
+    recycleBinUuid: vault.recycleBinUuid,
+  );
+}
+
+/// The selected entry's detail with the vault's actions wired in.
+Widget _entryDetail(
+  ManyKeeVaultState vault,
+  _VaultActions actions,
+  VaultEntry entry,
+) {
+  final inBin = _entryInRecycleBin(vault, entry);
+  return EntryDetail(
+    key: ValueKey<(Object, String)>((_sessionIdentity(vault), entry.uuid)),
+    entry: entry,
+    sessionIdentity: _sessionIdentity(vault),
+    onEditEntry: actions.editEntry,
+    onMoveEntry: actions.moveEntry,
+    onRestoreEntry: inBin ? actions.restoreEntry : null,
+    onDeleteEntry: actions.deleteEntry,
+    deletesForGood: inBin || !vault.recycleBinEnabled,
+  );
+}
+
 Object _sessionIdentity(ManyKeeVaultState vault) =>
     vault is VaultSessionsController ? vault.activeVault : vault;
 
@@ -623,24 +830,10 @@ class _WideLayout extends ConsumerWidget {
           id: 'groups',
           minSize: 0.16,
           maxSize: 0.36,
-          child: GroupTree(
-            groups: vault.groups,
-            selectedUuid: vault.selectedGroup?.uuid,
-            rootSelected: vault.selectedGroup == null,
-            onSelectRoot: () {
-              vault.clearSearch();
-              narrowPane.value = _NarrowPane.entries;
-              vault.selectRoot();
-            },
-            onSelect: (group) {
-              vault.clearSearch();
-              narrowPane.value = _NarrowPane.entries;
-              vault.selectGroup(group);
-            },
-            onAddGroup: actions.createGroup,
-            onRenameGroup: actions.renameGroup,
-            onMoveGroup: actions.moveGroup,
-            onDeleteGroup: actions.deleteGroup,
+          child: _groupTree(
+            vault,
+            actions,
+            onSelected: () => narrowPane.value = _NarrowPane.entries,
           ),
         ),
         MResizableChild(
@@ -658,7 +851,9 @@ class _WideLayout extends ConsumerWidget {
               narrowPane.value = _NarrowPane.detail;
               await _selectEntryInOwningGroup(vault, entry);
             },
-            onCreateEntry: actions.createEntry,
+            onCreateEntry: _browsingRecycleBin(vault)
+                ? null
+                : actions.createEntry,
           ),
         ),
         MResizableChild(
@@ -666,17 +861,7 @@ class _WideLayout extends ConsumerWidget {
           minSize: 0.28,
           child: vault.selectedEntry == null
               ? const _EmptyDetail()
-              : EntryDetail(
-                  key: ValueKey<(Object, String)>((
-                    _sessionIdentity(vault),
-                    vault.selectedEntry!.uuid,
-                  )),
-                  entry: vault.selectedEntry!,
-                  sessionIdentity: _sessionIdentity(vault),
-                  onEditEntry: actions.editEntry,
-                  onMoveEntry: actions.moveEntry,
-                  onDeleteEntry: actions.deleteEntry,
-                ),
+              : _entryDetail(vault, actions, vault.selectedEntry!),
         ),
       ],
     );
@@ -707,33 +892,14 @@ class _MediumLayout extends ConsumerWidget {
         await _selectEntryInOwningGroup(vault, entry);
         showsGroups.value = false;
       },
-      onCreateEntry: actions.createEntry,
+      onCreateEntry: _browsingRecycleBin(vault) ? null : actions.createEntry,
     );
 
     if (showsGroups.value) {
       return Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          SizedBox(
-            width: 280,
-            child: GroupTree(
-              groups: vault.groups,
-              selectedUuid: vault.selectedGroup?.uuid,
-              rootSelected: vault.selectedGroup == null,
-              onSelectRoot: () {
-                vault.clearSearch();
-                vault.selectRoot();
-              },
-              onSelect: (group) {
-                vault.clearSearch();
-                vault.selectGroup(group);
-              },
-              onAddGroup: actions.createGroup,
-              onRenameGroup: actions.renameGroup,
-              onMoveGroup: actions.moveGroup,
-              onDeleteGroup: actions.deleteGroup,
-            ),
-          ),
+          SizedBox(width: 280, child: _groupTree(vault, actions)),
           const MDivider(orientation: MDividerOrientation.vertical),
           Expanded(child: entryList),
         ],
@@ -755,17 +921,7 @@ class _MediumLayout extends ConsumerWidget {
           minSize: 0.42,
           child: vault.selectedEntry == null
               ? const _EmptyDetail()
-              : EntryDetail(
-                  key: ValueKey<(Object, String)>((
-                    _sessionIdentity(vault),
-                    vault.selectedEntry!.uuid,
-                  )),
-                  entry: vault.selectedEntry!,
-                  sessionIdentity: _sessionIdentity(vault),
-                  onEditEntry: actions.editEntry,
-                  onMoveEntry: actions.moveEntry,
-                  onDeleteEntry: actions.deleteEntry,
-                ),
+              : _entryDetail(vault, actions, vault.selectedEntry!),
         ),
       ],
     );
@@ -784,24 +940,10 @@ class _NarrowLayout extends ConsumerWidget {
 
     switch (pane.value) {
       case _NarrowPane.groups:
-        return GroupTree(
-          groups: vault.groups,
-          selectedUuid: vault.selectedGroup?.uuid,
-          rootSelected: vault.selectedGroup == null,
-          onSelectRoot: () {
-            vault.clearSearch();
-            vault.selectRoot();
-            pane.value = _NarrowPane.entries;
-          },
-          onSelect: (group) {
-            vault.clearSearch();
-            vault.selectGroup(group);
-            pane.value = _NarrowPane.entries;
-          },
-          onAddGroup: actions.createGroup,
-          onRenameGroup: actions.renameGroup,
-          onMoveGroup: actions.moveGroup,
-          onDeleteGroup: actions.deleteGroup,
+        return _groupTree(
+          vault,
+          actions,
+          onSelected: () => pane.value = _NarrowPane.entries,
         );
       case _NarrowPane.entries:
         return EntryList(
@@ -816,7 +958,9 @@ class _NarrowLayout extends ConsumerWidget {
             await _selectEntryInOwningGroup(vault, entry);
             pane.value = _NarrowPane.detail;
           },
-          onCreateEntry: actions.createEntry,
+          onCreateEntry: _browsingRecycleBin(vault)
+              ? null
+              : actions.createEntry,
         );
       case _NarrowPane.detail:
         final entry = vault.selectedEntry;
@@ -833,17 +977,7 @@ class _NarrowLayout extends ConsumerWidget {
             Expanded(
               child: entry == null
                   ? const _EmptyDetail()
-                  : EntryDetail(
-                      key: ValueKey<(Object, String)>((
-                        _sessionIdentity(vault),
-                        entry.uuid,
-                      )),
-                      entry: entry,
-                      sessionIdentity: _sessionIdentity(vault),
-                      onEditEntry: actions.editEntry,
-                      onMoveEntry: actions.moveEntry,
-                      onDeleteEntry: actions.deleteEntry,
-                    ),
+                  : _entryDetail(vault, actions, entry),
             ),
           ],
         );

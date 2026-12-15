@@ -185,6 +185,10 @@ abstract class ManyKeeVaultState extends VaultState {
   Future<void> restoreGroup(String groupUuid) =>
       throw UnimplementedError('Editing is not implemented.');
 
+  /// How many entries sit directly in a group.
+  Future<int> countEntries(String groupUuid) =>
+      throw UnimplementedError('Browsing is not implemented.');
+
   /// Deletes everything in the Recycle Bin for good.
   Future<void> emptyRecycleBin() =>
       throw UnimplementedError('Editing is not implemented.');
