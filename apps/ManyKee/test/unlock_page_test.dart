@@ -298,6 +298,29 @@ class FakeVaultState extends ManyKeeVaultState {
     markDirty();
   }
 
+  /// Each `changeEntry` call's changes.
+  final List<List<EntryChange>> changedEntries = <List<EntryChange>>[];
+
+  /// Records the edit, and its standard `set_field` changes the way
+  /// [updateEntry] does, so tests can check either.
+  @override
+  Future<void> changeEntry(String entryUuid, List<EntryChange> changes) async {
+    changedEntries.add(List<EntryChange>.of(changes));
+    const standard = <String>{'Title', 'UserName', 'Password', 'URL', 'Notes'};
+    final fields = <String, String?>{};
+    final protectedNames = <String>{};
+    for (final change in changes) {
+      final json = change.toJson();
+      final name = json['name'];
+      if (json['op'] != 'set_field' || !standard.contains(name)) continue;
+      fields[name! as String] = json['value'] as String?;
+      if (json['protected'] == true) protectedNames.add(name as String);
+    }
+    updatedEntryFields.add(fields);
+    updatedProtectedFields.add(protectedNames);
+    markDirty();
+  }
+
   /// Every Recycle Bin, history and attachment call, in order.
   final List<String> calls = <String>[];
   bool binEnabled = true;

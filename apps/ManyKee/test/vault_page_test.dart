@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keepass_ui/keepass_ui.dart' show VaultEntry, VaultGroup;
 import 'package:manyui/manyui.dart';
+import 'package:manykee/src/state/entry_change.dart';
 
 import 'unlock_page_test.dart' show FakeVaultState, appWith;
 
@@ -273,6 +274,26 @@ void main() {
       reason: 'a scrubbed protected value must not be overwritten with empty',
     );
     expect(state.updatedProtectedFields.single, isEmpty);
+  });
+
+  testWidgets('the detail shows the saved values after an edit', (
+    tester,
+  ) async {
+    final state = _ReselectingVaultState();
+    await _unlockVault(tester, state);
+    await tester.tap(find.text('Example'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('alice'), findsWidgets);
+
+    await state.changeEntry('e1', <EntryChange>[
+      EntryChange.setField('UserName', 'bob'),
+    ]);
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('bob'), findsWidgets);
+    expect(find.text('alice'), findsNothing);
   });
 
   testWidgets('editing omits every untouched scrubbed protected field', (
@@ -721,14 +742,144 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Generate password').last);
     await tester.pump();
     expect(find.bySemanticsLabel('Hide password'), findsWidgets);
-    await tester.tap(
-      find.descendant(of: find.byType(MDialog), matching: find.text('Save')),
+    final save = find.descendant(
+      of: find.byType(MDialog),
+      matching: find.text('Save'),
     );
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
     await tester.pumpAndSettle();
 
     final saved = state.updatedEntryFields.single['Password']!;
     expect(saved.length, 20);
     expect(find.text(saved), findsNothing);
+  });
+
+  testWidgets('expiry and attachments are not shown as custom fields', (
+    tester,
+  ) async {
+    final state = FakeVaultState(
+      initialFilePath: '/tmp/vault.kdbx',
+      entryFields: const <String, dynamic>{
+        'Title': 'Example',
+        'Account': '42',
+        'expires': null,
+        'attachments': <Object>[],
+      },
+    );
+    await _unlockVault(tester, state);
+    await tester.tap(find.text('Example'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Account'), findsOneWidget);
+    expect(find.text('expires'), findsNothing);
+    expect(find.text('attachments'), findsNothing);
+  });
+
+  testWidgets('the entry form edits custom fields as one change', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final state = FakeVaultState(
+      initialFilePath: '/tmp/vault.kdbx',
+      entryFields: const <String, dynamic>{
+        'Title': 'Example',
+        'UserName': 'alice',
+        'Account': '42',
+        'PIN': '',
+        'protected': <String, bool>{'PIN': true},
+      },
+      entryFieldValues: const <String, String>{'PIN': '1234'},
+    );
+    await _unlockVault(tester, state);
+    await tester.tap(find.text('Example'));
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Edit entry').last);
+    await tester.pumpAndSettle();
+
+    // A protected value starts hidden and blank, and reveals on request.
+    expect(
+      find.text('Leave this field unchanged to keep the saved value.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.bySemanticsLabel('Reveal PIN').last);
+    await tester.pumpAndSettle();
+    expect(find.text('1234'), findsOneWidget);
+
+    // Rename Account, remove PIN, add a protected field.
+    final names = find.bySemanticsLabel('Field name');
+    await tester.enterText(
+      find.descendant(of: names.first, matching: find.byType(EditableText)),
+      'Account number',
+    );
+    await tester.tap(find.bySemanticsLabel('Remove PIN').last);
+    await tester.pump();
+    await tester.tap(find.text('Add field'));
+    await tester.pump();
+    await tester.pump();
+
+    // The new row's name takes the focus.
+    final newName = tester.widget<EditableText>(
+      find.descendant(
+        of: find.bySemanticsLabel('Field name').last,
+        matching: find.byType(EditableText),
+      ),
+    );
+    expect(newName.focusNode.hasFocus, isTrue);
+
+    // A blank or taken name blocks saving.
+    final save = find.widgetWithText(MButton, 'Save');
+    expect(tester.widget<MButton>(save).onPressed, isNull);
+    await tester.enterText(
+      find.descendant(
+        of: find.bySemanticsLabel('Field name').last,
+        matching: find.byType(EditableText),
+      ),
+      'Password',
+    );
+    await tester.pump();
+    expect(find.text('Password is a standard field.'), findsOneWidget);
+    await tester.enterText(
+      find.descendant(
+        of: find.bySemanticsLabel('Field name').last,
+        matching: find.byType(EditableText),
+      ),
+      'Recovery',
+    );
+    await tester.pump();
+    await tester.enterText(
+      find.descendant(
+        of: find.bySemanticsLabel('Recovery value').last,
+        matching: find.byType(EditableText),
+      ),
+      'word list',
+    );
+    await tester.tap(find.bySemanticsLabel('Protect Recovery').last);
+    await tester.pump();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+
+    expect(state.changedEntries, hasLength(1));
+    final custom = state.changedEntries.single
+        .where(
+          (change) =>
+              change.toJson()['op'] != 'set_field' ||
+              change.toJson()['name'] == 'Recovery',
+        )
+        .toList();
+    expect(custom, <EntryChange>[
+      EntryChange.removeField('PIN'),
+      EntryChange.renameField('Account', 'Account number'),
+      EntryChange.setField('Recovery', 'word list', protected: true),
+    ]);
   });
 
   testWidgets('a failed save names what failed without the raw error', (
@@ -752,28 +903,6 @@ void main() {
     expect(find.textContaining('KeePassError'), findsNothing);
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-  });
-
-  testWidgets('expiry and attachments are not shown as custom fields', (
-    tester,
-  ) async {
-    final state = FakeVaultState(
-      initialFilePath: '/tmp/vault.kdbx',
-      entryFields: const <String, dynamic>{
-        'Title': 'Example',
-        'Account': '42',
-        'expires': null,
-        'attachments': <Object>[],
-      },
-    );
-    await _unlockVault(tester, state);
-    await tester.tap(find.text('Example'));
-    await tester.pump();
-    await tester.pump();
-
-    expect(find.text('Account'), findsOneWidget);
-    expect(find.text('expires'), findsNothing);
-    expect(find.text('attachments'), findsNothing);
   });
 
   testWidgets('delete says where things go, and the bin deletes for good', (
@@ -1053,5 +1182,37 @@ class _FakeFilePicker extends FilePicker {
     bool lockParentWindow = false,
   }) async {
     return savePath;
+  }
+}
+
+/// Like the real states, saves the edit and points the selection at the
+/// reloaded entry, a new object with the same uuid.
+class _ReselectingVaultState extends FakeVaultState {
+  _ReselectingVaultState() : super(initialFilePath: '/tmp/vault.kdbx');
+
+  final Map<String, dynamic> _saved = <String, dynamic>{
+    'Title': 'Example',
+    'UserName': 'alice',
+  };
+
+  @override
+  Future<Map<String, dynamic>> readEntryFields(String entryUuid) async =>
+      Map<String, dynamic>.of(_saved);
+
+  @override
+  Future<void> changeEntry(String entryUuid, List<EntryChange> changes) async {
+    for (final change in changes) {
+      final json = change.toJson();
+      _saved[json['name']! as String] = json['value'];
+    }
+    final reloaded = VaultEntry(
+      uuid: entryUuid,
+      title: _saved['Title'] as String,
+      username: _saved['UserName'] as String,
+      url: '',
+    );
+    entriesValue = <VaultEntry>[reloaded];
+    selectedEntryValue = reloaded;
+    markDirty();
   }
 }

@@ -186,11 +186,7 @@ class _VaultActions {
     if (result == null) return;
     try {
       final entryUuid = await vault.createEntry(groupUuid);
-      await vault.updateEntry(
-        entryUuid,
-        result.toFields(),
-        protectedFields: result.protectedFields,
-      );
+      await vault.changeEntry(entryUuid, result.toChanges());
     } catch (error) {
       if (context.mounted) _showActionError(context, error, 'create the entry');
     }
@@ -211,11 +207,7 @@ class _VaultActions {
             vault.readEntryField(entry.uuid, fieldName),
       );
       if (result == null) return;
-      await vault.updateEntry(
-        entry.uuid,
-        result.toFields(),
-        protectedFields: result.protectedFields,
-      );
+      await vault.changeEntry(entry.uuid, result.toChanges());
     } catch (error) {
       if (context.mounted) _showActionError(context, error, 'save the entry');
     }
@@ -797,7 +789,9 @@ Widget _entryDetail(
 ) {
   final inBin = _entryInRecycleBin(vault, entry);
   return EntryDetail(
-    key: ValueKey<(Object, String)>((_sessionIdentity(vault), entry.uuid)),
+    // The state reloads entries after every change and points the selection
+    // at the new object, so keying on the object reloads the detail too.
+    key: ValueKey<(Object, VaultEntry)>((_sessionIdentity(vault), entry)),
     entry: entry,
     sessionIdentity: _sessionIdentity(vault),
     onEditEntry: actions.editEntry,

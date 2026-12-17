@@ -2,9 +2,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:manyui/manyui.dart';
 
+import '../state/entry_change.dart';
+import 'custom_fields_editor.dart';
 import 'password_generator.dart';
 
-/// Fields collected by [showEntryFormDialog], ready for `VaultState.updateEntry`.
+/// Fields collected by [showEntryFormDialog]. [toChanges] turns them into
+/// one edit for `ManyKeeVaultState.changeEntry`.
 class EntryFormResult {
   const EntryFormResult({
     required this.title,
@@ -14,6 +17,7 @@ class EntryFormResult {
     required this.notes,
     required this.includedFields,
     required this.protectedFields,
+    this.customFieldChanges = const <EntryChange>[],
   });
 
   final String title;
@@ -23,6 +27,20 @@ class EntryFormResult {
   final String notes;
   final Set<String> includedFields;
   final Set<String> protectedFields;
+
+  /// Custom fields added, edited, renamed, protected or removed.
+  final List<EntryChange> customFieldChanges;
+
+  /// Every change as one edit: the standard fields, then custom fields.
+  List<EntryChange> toChanges() => <EntryChange>[
+    for (final field in toFields().entries)
+      EntryChange.setField(
+        field.key,
+        field.value ?? '',
+        protected: protectedFields.contains(field.key),
+      ),
+    ...customFieldChanges,
+  ];
 
   Map<String, String?> toFields() => <String, String?>{
     if (includedFields.contains('Title')) 'Title': title,
@@ -35,10 +53,9 @@ class EntryFormResult {
 
 typedef EntryFieldLoader = Future<String?> Function(String fieldName);
 
-/// Shows a create/edit form for one entry's standard fields.
+/// Shows a create/edit form for one entry's fields.
 ///
-/// Returns null if the user cancels, otherwise an [EntryFormResult] ready to
-/// pass to `VaultState.updateEntry`.
+/// Returns null if the user cancels, otherwise an [EntryFormResult].
 Future<EntryFormResult?> showEntryFormDialog(
   BuildContext context, {
   required String title,
@@ -114,6 +131,51 @@ class _EntryFormDialogContent extends HookWidget {
 
     useEffect(() => passwordController.dispose, const <Object?>[]);
 
+    final customFields = useState<List<CustomFieldDraft>>(
+      useMemoized(() => customFieldDrafts(initialFields)),
+    );
+    final removedCustomFields = useState(const <String>{});
+    final nextCustomFieldId = useRef(customFields.value.length);
+    final customFieldsValid = customFields.value.every(
+      (draft) => customFieldNameError(draft, customFields.value) == null,
+    );
+
+    void addCustomField() {
+      customFields.value = <CustomFieldDraft>[
+        ...customFields.value,
+        CustomFieldDraft(
+          id: nextCustomFieldId.value++,
+          name: '',
+          value: '',
+          protected: false,
+        ),
+      ];
+    }
+
+    void changeCustomField(
+      int id,
+      CustomFieldDraft Function(CustomFieldDraft) update,
+    ) {
+      customFields.value = <CustomFieldDraft>[
+        for (final draft in customFields.value)
+          draft.id == id ? update(draft) : draft,
+      ];
+    }
+
+    void removeCustomField(CustomFieldDraft removed) {
+      customFields.value = <CustomFieldDraft>[
+        for (final draft in customFields.value)
+          if (draft.id != removed.id) draft,
+      ];
+      final original = removed.originalName;
+      if (original != null) {
+        removedCustomFields.value = <String>{
+          ...removedCustomFields.value,
+          original,
+        };
+      }
+    }
+
     bool wasProtected(String fieldName) =>
         editing && initiallyProtected.contains(fieldName);
 
@@ -183,6 +245,7 @@ class _EntryFormDialogContent extends HookWidget {
       if (includedFields.contains('Title') && titleField.value.trim().isEmpty) {
         return;
       }
+      if (!customFieldsValid) return;
       Navigator.of(context).pop(
         EntryFormResult(
           title: titleField.value.trim(),
@@ -197,6 +260,10 @@ class _EntryFormDialogContent extends HookWidget {
                   (fieldName == 'Password' && loadProtectedField == null))
                 fieldName,
           },
+          customFieldChanges: customFieldChanges(
+            customFields.value,
+            removedCustomFields.value,
+          ),
         ),
       );
     }
@@ -331,6 +398,14 @@ class _EntryFormDialogContent extends HookWidget {
               },
             ),
           ),
+          const SizedBox(height: 16),
+          CustomFieldsEditor(
+            drafts: customFields.value,
+            onAdd: addCustomField,
+            onChanged: changeCustomField,
+            onRemove: removeCustomField,
+            loadSavedValue: loadProtectedField,
+          ),
         ],
       ),
       actions: <Widget>[
@@ -341,8 +416,9 @@ class _EntryFormDialogContent extends HookWidget {
         ),
         MButton(
           onPressed:
-              titleField.value.trim().isEmpty &&
-                  (!titleWasProtected || titleTouched.value)
+              !customFieldsValid ||
+                  titleField.value.trim().isEmpty &&
+                      (!titleWasProtected || titleTouched.value)
               ? null
               : submit,
           child: Text(submitLabel),
