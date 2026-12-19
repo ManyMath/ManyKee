@@ -4,8 +4,7 @@ import 'package:manyui/manyui.dart';
 
 import '../state/entry_change.dart';
 
-/// Field names the entry form edits on its own, or that would clash with
-/// what the vault reports beside the fields.
+/// Field names the entry form edits on its own.
 const Set<String> _standardNames = <String>{
   'Title',
   'UserName',
@@ -13,13 +12,9 @@ const Set<String> _standardNames = <String>{
   'URL',
   'Notes',
 };
-const Set<String> _reservedNames = <String>{
-  'Tags',
-  'protected',
-  'custom_data',
-  'expires',
-  'attachments',
-};
+
+/// KDBX cannot store control characters in a field name.
+final RegExp _controlCharacter = RegExp(r'[\x00-\x1F\x7F-\x9F]');
 
 /// One custom field as the form edits it.
 @immutable
@@ -69,7 +64,7 @@ class CustomFieldDraft {
 /// The custom fields in a `readEntryFields` payload, as drafts. Protected
 /// values are left blank: they are kept unless typed over.
 List<CustomFieldDraft> customFieldDrafts(Map<String, dynamic> fields) {
-  final rawProtected = fields['protected'];
+  final rawProtected = fields[EntryPayloadKeys.protected];
   final protectedNames = rawProtected is Map
       ? <String>{
           for (final entry in rawProtected.entries)
@@ -79,7 +74,7 @@ List<CustomFieldDraft> customFieldDrafts(Map<String, dynamic> fields) {
   final drafts = <CustomFieldDraft>[];
   for (final entry in fields.entries) {
     if (_standardNames.contains(entry.key) ||
-        _reservedNames.contains(entry.key)) {
+        EntryPayloadKeys.isMetadata(entry.key)) {
       continue;
     }
     final isProtected = protectedNames.contains(entry.key);
@@ -105,7 +100,9 @@ String? customFieldNameError(
   final name = draft.name.trim();
   if (name.isEmpty) return 'Enter a name.';
   if (_standardNames.contains(name)) return '$name is a standard field.';
-  if (_reservedNames.contains(name)) return 'Choose a different name.';
+  if (_controlCharacter.hasMatch(name)) {
+    return 'Remove the tab or line break from the name.';
+  }
   final clash = drafts.any(
     (other) => other.id != draft.id && other.name.trim() == name,
   );

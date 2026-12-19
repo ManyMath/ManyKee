@@ -52,11 +52,6 @@ class EntryDetail extends HookConsumerWidget {
     'Password',
     'URL',
     'Notes',
-    'Tags',
-    'protected',
-    'custom_data',
-    'expires',
-    'attachments',
   };
 
   @override
@@ -157,7 +152,7 @@ class EntryDetail extends HookConsumerWidget {
       return const Center(child: MLoadingState(message: 'Loading entry'));
     }
 
-    final protected = _protectedFields(loaded['protected']);
+    final protected = _protectedFields(loaded[EntryPayloadKeys.protected]);
     final loadedTitle = loaded['Title'] as String? ?? '';
     final titleProtected = protected['Title'] == true || entry.titleProtected;
     final title = titleProtected
@@ -168,7 +163,7 @@ class EntryDetail extends HookConsumerWidget {
     final username = loaded['UserName'] as String? ?? entry.username;
     final url = loaded['URL'] as String? ?? entry.url;
     final notes = loaded['Notes'] as String? ?? '';
-    final tags = _tags(loaded['Tags']);
+    final tags = _tags(loaded[EntryPayloadKeys.tags]);
     final customFields = _customFields(loaded);
     final attachments = EntryAttachment.listFrom(loaded);
     final hasPassword =
@@ -465,7 +460,7 @@ class EntryDetail extends HookConsumerWidget {
 
   Map<String, String> _customFields(Map<String, dynamic> fields) {
     final custom = <String, String>{};
-    final rawCustom = fields['custom_data'];
+    final rawCustom = fields[EntryPayloadKeys.customData];
     if (rawCustom is Map) {
       for (final entry in rawCustom.entries) {
         if (entry.key.toString().toLowerCase() == 'otp') continue;
@@ -473,7 +468,10 @@ class EntryDetail extends HookConsumerWidget {
       }
     }
     for (final entry in fields.entries) {
-      if (_standardFields.contains(entry.key)) continue;
+      if (_standardFields.contains(entry.key) ||
+          EntryPayloadKeys.isMetadata(entry.key)) {
+        continue;
+      }
       custom[entry.key] = entry.value?.toString() ?? '';
     }
     return custom;

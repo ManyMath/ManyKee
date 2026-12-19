@@ -51,7 +51,7 @@ class FakeVaultState extends VaultState {
       'Password': 'secret123',
       'URL': 'http://keepass.info/',
       'Notes': 'Test notes',
-      'custom_data': <String, dynamic>{'otp': 'otpauth://totp/sample'},
+      EntryPayloadKeys.customData: <String, dynamic>{'otp': 'otpauth://totp/sample'},
     };
     _fieldsByEntry['e2'] = <String, dynamic>{
       'Title': 'Another Entry',
@@ -59,7 +59,7 @@ class FakeVaultState extends VaultState {
       'Password': 'password456',
       'URL': 'https://example.com',
       'Notes': '',
-      'custom_data': <String, dynamic>{},
+      EntryPayloadKeys.customData: <String, dynamic>{},
     };
     _entryGroup['e1'] = 'g1';
     _entryGroup['e2'] = 'g2';
@@ -147,7 +147,7 @@ class FakeVaultState extends VaultState {
       'Password': '',
       'URL': '',
       'Notes': '',
-      'custom_data': <String, dynamic>{},
+      EntryPayloadKeys.customData: <String, dynamic>{},
     };
     _entryGroup[entryUuid] = targetGroup;
     if (selectedGroup?.uuid == targetGroup) {

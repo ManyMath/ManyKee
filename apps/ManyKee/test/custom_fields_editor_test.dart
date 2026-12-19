@@ -8,14 +8,19 @@ void main() {
     'UserName': 'alice',
     'Account': '42',
     'PIN': '',
-    'Tags': <String>['money'],
-    'expires': null,
-    'attachments': <Object>[],
-    'protected': <String, bool>{'PIN': true, 'Account': false},
+    'expires': 'next spring',
+    EntryPayloadKeys.tags: <String>['money'],
+    EntryPayloadKeys.expires: null,
+    EntryPayloadKeys.attachments: <Object>[],
+    EntryPayloadKeys.protected: <String, bool>{'PIN': true, 'Account': false},
   });
 
   test('only custom fields become drafts, protected values blank', () {
-    expect(saved.map((draft) => draft.name), <String>['Account', 'PIN']);
+    expect(saved.map((draft) => draft.name), <String>[
+      'Account',
+      'PIN',
+      'expires',
+    ]);
     expect(saved[0].value, '42');
     expect(saved[1].protected, isTrue);
     expect(saved[1].value, '');
@@ -50,7 +55,7 @@ void main() {
     ]);
   });
 
-  test('names must be filled in, free and not a standard field', () {
+  test('names must be filled in, storable, free and not standard', () {
     String? error(String name) {
       final draft = saved[0].copyWith(name: name);
       return customFieldNameError(draft, <CustomFieldDraft>[draft, saved[1]]);
@@ -59,7 +64,9 @@ void main() {
     expect(error('Account'), isNull);
     expect(error('  '), 'Enter a name.');
     expect(error('Password'), 'Password is a standard field.');
-    expect(error('expires'), 'Choose a different name.');
+    expect(error('expires'), isNull);
+    expect(error('protected'), isNull);
+    expect(error('Card\tPIN'), 'Remove the tab or line break from the name.');
     expect(error('PIN'), 'Another field has this name.');
   });
 }

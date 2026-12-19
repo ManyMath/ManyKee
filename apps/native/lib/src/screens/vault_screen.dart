@@ -103,7 +103,7 @@ class _NativeVaultScreenState extends State<NativeVaultScreen> {
 
   Map<String, dynamic> _extractCustomFields(Map<String, dynamic> fields) {
     final customFields = <String, dynamic>{};
-    final rawCustomData = fields['custom_data'];
+    final rawCustomData = fields[EntryPayloadKeys.customData];
     if (rawCustomData is Map) {
       for (final entry in rawCustomData.entries) {
         customFields[entry.key.toString()] = entry.value;
@@ -117,10 +117,8 @@ class _NativeVaultScreenState extends State<NativeVaultScreen> {
         'Password',
         'URL',
         'Notes',
-        'Tags',
-        'custom_data',
-        'protected',
-      }.contains(entry.key)) {
+      }.contains(entry.key) ||
+          EntryPayloadKeys.isMetadata(entry.key)) {
         continue;
       }
       customFields[entry.key] = entry.value;
@@ -129,7 +127,7 @@ class _NativeVaultScreenState extends State<NativeVaultScreen> {
   }
 
   Set<String> _extractProtectedCustomFields(Map<String, dynamic> fields) {
-    final protected = fields['protected'];
+    final protected = fields[EntryPayloadKeys.protected];
     if (protected is! Map) {
       return const <String>{};
     }

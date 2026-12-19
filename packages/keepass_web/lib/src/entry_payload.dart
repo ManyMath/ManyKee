@@ -1,3 +1,5 @@
+import 'entry_payload_keys.dart';
+
 /// Flattens the shared Rust entry payload into the app-facing API shape.
 Map<String, dynamic> normalizeEntryFieldsPayload(
   Map<String, dynamic> payload,
@@ -8,13 +10,15 @@ Map<String, dynamic> normalizeEntryFieldsPayload(
   }
 
   return <String, dynamic>{
-    ...fields,
-    'custom_data': _safeCustomData(payload['custom_data']),
-    'protected': (payload['protected'] as Map?)?.cast<String, dynamic>() ??
-        <String, dynamic>{},
-    'Tags': _normalizeTags(payload['tags']),
-    'expires': payload['expires'] as String?,
-    'attachments': _attachments(payload['attachments']),
+    for (final MapEntry(:key, :value) in fields.entries)
+      if (!EntryPayloadKeys.isMetadata(key)) key: value,
+    EntryPayloadKeys.customData: _safeCustomData(payload['custom_data']),
+    EntryPayloadKeys.protected:
+        (payload['protected'] as Map?)?.cast<String, dynamic>() ??
+            <String, dynamic>{},
+    EntryPayloadKeys.tags: _normalizeTags(payload['tags']),
+    EntryPayloadKeys.expires: payload['expires'] as String?,
+    EntryPayloadKeys.attachments: _attachments(payload['attachments']),
   };
 }
 

@@ -197,7 +197,7 @@ void main() {
         'Password': '',
         'URL': '',
         'Notes': '',
-        'protected': {'Password': true},
+        EntryPayloadKeys.protected: {'Password': true},
       },
       readEntryFieldValues: const {'Password': 'hunter2'},
     );
@@ -218,7 +218,7 @@ void main() {
         'Password': '',
         'URL': '',
         'Notes': '',
-        'protected': {'Password': true},
+        EntryPayloadKeys.protected: {'Password': true},
       },
       readEntryFieldValues: const {'Password': 'hunter2'},
     );
@@ -247,7 +247,7 @@ void main() {
         'URL': '',
         'Notes': '',
         'PIN': '',
-        'protected': {'Password': false, 'PIN': true},
+        EntryPayloadKeys.protected: {'Password': false, 'PIN': true},
       },
       readEntryFieldValues: const {'PIN': '1234'},
     );
@@ -277,7 +277,7 @@ void main() {
         'URL': '',
         'Notes': '',
         'Note field': 'hello',
-        'protected': {'Password': false},
+        EntryPayloadKeys.protected: {'Password': false},
       },
     );
 
@@ -292,9 +292,11 @@ void main() {
       fields: const {
         'Title': 'Example',
         'Note field': 'hello',
-        'expires': '2027-01-31T12:00:00Z',
-        'attachments': <Object>[],
-        'protected': <String, bool>{},
+        EntryPayloadKeys.expires: '2027-01-31T12:00:00Z',
+        EntryPayloadKeys.attachments: <Object>[],
+        EntryPayloadKeys.tags: <String>[],
+        EntryPayloadKeys.customData: <String, Object>{},
+        EntryPayloadKeys.protected: <String, bool>{},
       },
     );
 
@@ -303,6 +305,27 @@ void main() {
     expect(find.text('hello'), findsOneWidget);
     expect(find.text('expires'), findsNothing);
     expect(find.text('attachments'), findsNothing);
+  });
+
+  testWidgets('a custom field can share a name with any of the metadata',
+      (tester) async {
+    final vaultState = _FakeVaultState(
+      fields: const {
+        'Title': 'Example',
+        'expires': 'field one',
+        'protected': 'field two',
+        'Tags': 'field three',
+        EntryPayloadKeys.expires: '2027-01-31T12:00:00Z',
+        EntryPayloadKeys.protected: <String, bool>{},
+      },
+    );
+
+    await _pumpEntryDetail(tester, vaultState);
+
+    expect(find.text('expires'), findsOneWidget);
+    expect(find.text('field one'), findsOneWidget);
+    expect(find.text('field two'), findsOneWidget);
+    expect(find.text('field three'), findsOneWidget);
   });
 
   testWidgets(

@@ -402,6 +402,29 @@ mod tests {
     }
 
     #[test]
+    fn fields_named_like_payload_keys_stay_apart_from_the_metadata() {
+        let (db, uuid) = make_db();
+        let changes = CString::new(
+            r#"[{"op":"set_field","name":"expires","value":"field value"},
+                {"op":"set_field","name":"attachments","value":"other value"},
+                {"op":"set_expiry","expires":"2027-01-01T00:00:00Z"}]"#,
+        )
+        .unwrap();
+        assert_eq!(
+            unsafe { kpxc_entry_apply_changes(db, uuid.as_ptr(), changes.as_ptr()) },
+            KPXC_OK
+        );
+        let payload =
+            take_string(unsafe { crate::entry::kpxc_entry_read_fields(db, uuid.as_ptr()) });
+        let payload: serde_json::Value = serde_json::from_str(&payload).unwrap();
+        assert_eq!(payload["fields"]["expires"], "field value");
+        assert_eq!(payload["fields"]["attachments"], "other value");
+        assert_eq!(payload["expires"], "2027-01-01T00:00:00Z");
+        assert_eq!(payload["attachments"], serde_json::json!([]));
+        unsafe { crate::database::kpxc_database_free(db) };
+    }
+
+    #[test]
     fn attachments_cross_the_boundary() {
         let (db, uuid) = make_db();
         let name = CString::new("notes.txt").unwrap();

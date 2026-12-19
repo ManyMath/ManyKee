@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../models/entry_payload_keys.dart';
 import '../models/vault_entry.dart';
 import '../state/clipboard_manager.dart';
 import '../state/vault_state.dart';
@@ -47,10 +48,6 @@ class _EntryDetailState extends State<EntryDetail> {
     'Password',
     'URL',
     'Notes',
-    'Tags',
-    'protected',
-    'expires',
-    'attachments',
   };
 
   @override
@@ -189,7 +186,7 @@ class _EntryDetailState extends State<EntryDetail> {
     }
 
     final fields = _fields!;
-    final rawProtected = fields['protected'];
+    final rawProtected = fields[EntryPayloadKeys.protected];
     final protected = rawProtected is Map
         ? rawProtected.map((k, v) => MapEntry(k.toString(), v == true))
         : const <String, bool>{};
@@ -199,7 +196,7 @@ class _EntryDetailState extends State<EntryDetail> {
     final password = fields['Password'] as String? ?? '';
     final url = fields['URL'] as String? ?? widget.entry.url;
     final notes = fields['Notes'] as String? ?? '';
-    final tagsRaw = fields['Tags'];
+    final tagsRaw = fields[EntryPayloadKeys.tags];
 
     List<String> tags = [];
     if (tagsRaw is String && tagsRaw.isNotEmpty) {
@@ -213,7 +210,7 @@ class _EntryDetailState extends State<EntryDetail> {
     }
 
     final customFields = <String, String>{};
-    final rawCustomData = fields['custom_data'];
+    final rawCustomData = fields[EntryPayloadKeys.customData];
     if (rawCustomData is Map) {
       for (final entry in rawCustomData.entries) {
         if (entry.key.toString() == 'otp') {
@@ -223,7 +220,7 @@ class _EntryDetailState extends State<EntryDetail> {
       }
     }
     for (final key in fields.keys) {
-      if (key == 'custom_data') {
+      if (EntryPayloadKeys.isMetadata(key)) {
         continue;
       }
       if (!_standardFields.contains(key)) {

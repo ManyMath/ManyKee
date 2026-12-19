@@ -2,6 +2,7 @@
 library keepass_ui;
 
 // Models
+export 'src/models/entry_payload_keys.dart';
 export 'src/models/vault_group.dart';
 export 'src/models/vault_entry.dart';
 export 'src/models/search_result.dart';

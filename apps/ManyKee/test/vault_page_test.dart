@@ -241,7 +241,7 @@ void main() {
         'UserName': 'alice',
         'URL': 'https://example.test',
         'Notes': '',
-        'protected': <String, bool>{'Password': true},
+        EntryPayloadKeys.protected: <String, bool>{'Password': true},
       },
     );
     await _unlockVault(tester, state);
@@ -306,7 +306,7 @@ void main() {
         'UserName': '',
         'URL': 'https://example.test',
         'Notes': '',
-        'protected': <String, bool>{
+        EntryPayloadKeys.protected: <String, bool>{
           'UserName': true,
           'Password': true,
           'Notes': true,
@@ -347,7 +347,7 @@ void main() {
         'UserName': '',
         'URL': '',
         'Notes': '',
-        'protected': <String, bool>{
+        EntryPayloadKeys.protected: <String, bool>{
           'UserName': true,
           'Password': true,
           'Notes': true,
@@ -392,7 +392,7 @@ void main() {
         'Password': 'native-protected-password',
         'URL': 'https://native-protected.example',
         'Notes': 'native protected notes',
-        'protected': <String, bool>{
+        EntryPayloadKeys.protected: <String, bool>{
           'UserName': true,
           'Password': true,
           'URL': true,
@@ -455,7 +455,7 @@ void main() {
         'UserName': 'alice',
         'URL': '',
         'Notes': '',
-        'protected': <String, bool>{'Password': true},
+        EntryPayloadKeys.protected: <String, bool>{'Password': true},
       },
       entryFieldReadError: StateError('backend unavailable'),
     );
@@ -482,10 +482,10 @@ void main() {
         'UserName': 'alice',
         'URL': 'https://example.test',
         'Notes': 'Recovery account',
-        'Tags': 'work, admin',
+        EntryPayloadKeys.tags: 'work, admin',
         'Environment': 'Production',
         'API token': '',
-        'protected': <String, bool>{'Password': true, 'API token': true},
+        EntryPayloadKeys.protected: <String, bool>{'Password': true, 'API token': true},
       },
       entryFieldValues: const <String, String>{
         'Password': 'hunter2',
@@ -540,7 +540,7 @@ void main() {
         'UserName': '',
         'URL': '',
         'Notes': '',
-        'protected': <String, bool>{
+        EntryPayloadKeys.protected: <String, bool>{
           'UserName': true,
           'URL': true,
           'Notes': true,
@@ -591,7 +591,7 @@ void main() {
         'UserName': '',
         'URL': '',
         'Notes': '',
-        'protected': <String, bool>{'Password': true},
+        EntryPayloadKeys.protected: <String, bool>{'Password': true},
       },
       entryFieldLoader: (entryUuid, fieldName) {
         if (entryUuid == 'e1' && fieldName == 'Password') {
@@ -852,7 +852,7 @@ void main() {
       initialFilePath: '/tmp/vault.kdbx',
       entryFields: const <String, dynamic>{
         'Title': 'Example',
-        'attachments': <Map<String, Object>>[
+        EntryPayloadKeys.attachments: <Map<String, Object>>[
           <String, Object>{'name': 'scan.pdf', 'size': 2048},
           <String, Object>{'name': 'notes.txt', 'size': 12},
         ],
@@ -913,7 +913,7 @@ void main() {
     expect(state.calls, <String>['attach scan.pdf', 'detach notes.txt']);
   });
 
-  testWidgets('expiry and attachments are not shown as custom fields', (
+  testWidgets('custom fields can share a name with the metadata', (
     tester,
   ) async {
     final state = FakeVaultState(
@@ -921,8 +921,11 @@ void main() {
       entryFields: const <String, dynamic>{
         'Title': 'Example',
         'Account': '42',
-        'expires': null,
-        'attachments': <Object>[],
+        'expires': 'next spring',
+        'protected': 'yes',
+        EntryPayloadKeys.expires: null,
+        EntryPayloadKeys.attachments: <Object>[],
+        EntryPayloadKeys.protected: <String, bool>{},
       },
     );
     await _unlockVault(tester, state);
@@ -931,8 +934,10 @@ void main() {
     await tester.pump();
 
     expect(find.text('Account'), findsOneWidget);
-    expect(find.text('expires'), findsNothing);
-    expect(find.text('attachments'), findsNothing);
+    expect(find.text('expires'), findsOneWidget);
+    expect(find.text('next spring'), findsOneWidget);
+    expect(find.text('protected'), findsOneWidget);
+    expect(find.text('Expires'), findsNothing);
   });
 
   testWidgets('the entry form edits custom fields as one change', (
@@ -951,7 +956,7 @@ void main() {
         'UserName': 'alice',
         'Account': '42',
         'PIN': '',
-        'protected': <String, bool>{'PIN': true},
+        EntryPayloadKeys.protected: <String, bool>{'PIN': true},
       },
       entryFieldValues: const <String, String>{'PIN': '1234'},
     );

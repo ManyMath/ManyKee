@@ -236,7 +236,7 @@ void main() {
       final fields = await api.readEntryFields(handle, entryUuid);
       expect(fields['Title'], 'Phase 21 Entry');
       expect(fields['Password'], '');
-      expect(fields['protected']['Password'], isTrue);
+      expect(fields[EntryPayloadKeys.protected]['Password'], isTrue);
 
       expect(
         await api.readEntryField(handle, entryUuid, 'Password'),
@@ -280,7 +280,7 @@ void main() {
         );
         expect(reopenedFields['Title'], 'Phase 21 Entry');
         expect(reopenedFields['Password'], '');
-        expect(reopenedFields['protected']['Password'], isTrue);
+        expect(reopenedFields[EntryPayloadKeys.protected]['Password'], isTrue);
         expect(
           await api.readEntryField(reopenedHandle, entryUuid, 'Password'),
           'super-secret',
@@ -320,10 +320,10 @@ void main() {
 
       final fields = await api.readEntryFields(handle, entryUuid);
       expect(fields['PIN'], '');
-      expect(fields['protected']['PIN'], isTrue);
-      expect(fields['expires'], '2027-03-01T10:00:00Z');
+      expect(fields[EntryPayloadKeys.protected]['PIN'], isTrue);
+      expect(fields[EntryPayloadKeys.expires], '2027-03-01T10:00:00Z');
       expect(
-        (fields['attachments'] as List).map((item) => item['name']),
+        (fields[EntryPayloadKeys.attachments] as List).map((item) => item['name']),
         <String>['empty.txt', 'photo.bin'],
       );
       final listed = await api.listEntries(handle, '');
@@ -350,9 +350,9 @@ void main() {
       expect(history.last['changed'], <String>['photo.bin']);
       await api.restoreEntryVersion(handle, entryUuid, 1);
       final restored = await api.readEntryFields(handle, entryUuid);
-      expect(restored['protected']['PIN'], isTrue);
-      expect(restored['expires'], '2027-03-01T10:00:00Z');
-      expect(restored['attachments'], isEmpty);
+      expect(restored[EntryPayloadKeys.protected]['PIN'], isTrue);
+      expect(restored[EntryPayloadKeys.expires], '2027-03-01T10:00:00Z');
+      expect(restored[EntryPayloadKeys.attachments], isEmpty);
       await api.restoreEntryVersion(handle, entryUuid, 0);
       await api.removeAttachment(handle, entryUuid, 'empty.txt');
       expect(await api.entryHistory(handle, entryUuid), hasLength(5));
@@ -365,7 +365,7 @@ void main() {
       );
       try {
         final fields = await api.readEntryFields(reopened, entryUuid);
-        expect(fields['expires'], '2027-03-01T10:00:00Z');
+        expect(fields[EntryPayloadKeys.expires], '2027-03-01T10:00:00Z');
         expect(await api.readEntryField(reopened, entryUuid, 'PIN'), '1234');
         expect(
           await api.readAttachment(reopened, entryUuid, 'photo.bin'),
@@ -380,6 +380,51 @@ void main() {
         await api.closeDatabase(reopened);
         await savedFile.delete();
       }
+    } finally {
+      await api.closeDatabase(handle);
+      await api.dispose();
+    }
+  });
+
+  test('a custom field can share a name with any of the metadata', () async {
+    final api = KeePassNativeApi();
+    final handle = await api.createDatabase();
+    const names = <String>[
+      'expires',
+      'attachments',
+      'protected',
+      'Tags',
+      'custom_data',
+    ];
+    try {
+      final entryUuid = await api.createEntry(handle, '');
+      await api.applyEntryChanges(handle, entryUuid, <Map<String, Object?>>[
+        for (final name in names)
+          <String, Object?>{'op': 'set_field', 'name': name, 'value': name},
+        <String, Object?>{
+          'op': 'set_expiry',
+          'expires': '2027-03-01T10:00:00Z',
+        },
+      ]);
+
+      final fields = await api.readEntryFields(handle, entryUuid);
+      for (final name in names) {
+        expect(fields[name], name);
+      }
+      expect(fields[EntryPayloadKeys.expires], '2027-03-01T10:00:00Z');
+      expect(fields[EntryPayloadKeys.attachments], isEmpty);
+      expect(fields[EntryPayloadKeys.protected]['expires'], isFalse);
+
+      await expectLater(
+        api.applyEntryChanges(handle, entryUuid, <Map<String, Object?>>[
+          <String, Object?>{
+            'op': 'set_field',
+            'name': EntryPayloadKeys.expires,
+            'value': 'x',
+          },
+        ]),
+        throwsA(isA<KeePassError>()),
+      );
     } finally {
       await api.closeDatabase(handle);
       await api.dispose();
@@ -480,9 +525,9 @@ void main() {
       expect(taggedEntries, hasLength(1));
       final taggedUuid = taggedEntries.single['uuid']! as String;
       final fields = await api.readEntryFields(handle, taggedUuid);
-      expect(fields['Tags'], <String>['work', 'important', '2fa']);
+      expect(fields[EntryPayloadKeys.tags], <String>['work', 'important', '2fa']);
       expect(fields['Password'], '');
-      expect(fields['protected']['Password'], isTrue);
+      expect(fields[EntryPayloadKeys.protected]['Password'], isTrue);
       expect(await api.readEntryField(handle, taggedUuid, 'Password'),
           'taggedpass');
 

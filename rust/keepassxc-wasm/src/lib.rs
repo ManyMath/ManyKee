@@ -1186,6 +1186,29 @@ mod tests {
         close_db(handle).unwrap();
     }
 
+    #[test]
+    fn fields_named_like_payload_keys_stay_apart_from_the_metadata() {
+        let handle = open_test_handle();
+        let entries: Vec<serde_json::Value> =
+            serde_json::from_str(&list_entries(handle, "").unwrap()).unwrap();
+        let uuid = entries[0]["uuid"].as_str().unwrap().to_string();
+        apply_entry_changes(
+            handle,
+            &uuid,
+            r#"[{"op":"set_field","name":"expires","value":"field value"},
+                {"op":"set_field","name":"attachments","value":"other value"},
+                {"op":"set_expiry","expires":"2026-02-01T08:00:00Z"}]"#,
+        )
+        .unwrap();
+        let fields: serde_json::Value =
+            serde_json::from_str(&read_entry_fields(handle, &uuid).unwrap()).unwrap();
+        assert_eq!(fields["fields"]["expires"], "field value");
+        assert_eq!(fields["fields"]["attachments"], "other value");
+        assert_eq!(fields["expires"], "2026-02-01T08:00:00Z");
+        assert_eq!(fields["attachments"], serde_json::json!([]));
+        close_db(handle).unwrap();
+    }
+
     fn remove_attachment_missing_is_an_error(handle: u32, uuid: &str) {
         // Errors cross as JsValue, which only works on wasm targets; check
         // the core result directly instead.

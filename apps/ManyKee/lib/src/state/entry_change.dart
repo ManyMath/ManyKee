@@ -1,3 +1,7 @@
+import 'package:keepass_ui/keepass_ui.dart' show EntryPayloadKeys;
+
+export 'package:keepass_ui/keepass_ui.dart' show EntryPayloadKeys;
+
 /// One change to an entry. A list of them is applied as a single edit, so the
 /// entry's history gains one version per save.
 class EntryChange {
@@ -98,9 +102,9 @@ class EntryAttachment {
   final String name;
   final int size;
 
-  /// Reads the `attachments` list from a `readEntryFields` payload.
+  /// Reads the attachment list from a `readEntryFields` payload.
   static List<EntryAttachment> listFrom(Map<String, dynamic> fields) {
-    final raw = fields['attachments'];
+    final raw = fields[EntryPayloadKeys.attachments];
     if (raw is! List) return const <EntryAttachment>[];
     return <EntryAttachment>[
       for (final item in raw)
@@ -113,9 +117,9 @@ class EntryAttachment {
   }
 }
 
-/// Reads the `expires` time from a `readEntryFields` payload, in local time.
+/// Reads the expiry time from a `readEntryFields` payload, in local time.
 DateTime? entryExpiry(Map<String, dynamic> fields) =>
-    _parseTime(fields['expires']);
+    _parseTime(fields[EntryPayloadKeys.expires]);
 
 DateTime? _parseTime(Object? raw) =>
     raw is String ? DateTime.tryParse(raw)?.toLocal() : null;

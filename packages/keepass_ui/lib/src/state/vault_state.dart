@@ -115,6 +115,8 @@ abstract class VaultState extends ChangeNotifier {
 
   Future<void> lock();
   Future<void> selectGroup(VaultGroup group);
+  /// The entry's fields by name, with the metadata under
+  /// [EntryPayloadKeys], which no field name can match.
   Future<Map<String, dynamic>> readEntryFields(String entryUuid);
 
   /// Fetches a single field's plaintext value on demand (standard field or

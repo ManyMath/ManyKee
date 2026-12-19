@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'database.dart';
 import 'entry.dart';
+import 'entry_payload_keys.dart';
 import 'group.dart';
 import 'error.dart';
 import 'keepass_api.dart';
@@ -1208,15 +1209,18 @@ Map<String, dynamic> _normalizeEntryFieldsPayload(
   }
 
   return <String, dynamic>{
-    ...fields,
-    'custom_data': _safeCustomData(payload['custom_data']),
-    'protected': (payload['protected'] as Map?)?.cast<String, dynamic>() ??
-        <String, dynamic>{},
-    'Tags': _normalizeTags(payload['tags']),
-    'expires': payload['expires'] as String?,
-    'attachments': ((payload['attachments'] as List?) ?? const <dynamic>[])
-        .map((item) => Map<String, dynamic>.from(item as Map))
-        .toList(growable: false),
+    for (final MapEntry(:key, :value) in fields.entries)
+      if (!EntryPayloadKeys.isMetadata(key)) key: value,
+    EntryPayloadKeys.customData: _safeCustomData(payload['custom_data']),
+    EntryPayloadKeys.protected:
+        (payload['protected'] as Map?)?.cast<String, dynamic>() ??
+            <String, dynamic>{},
+    EntryPayloadKeys.tags: _normalizeTags(payload['tags']),
+    EntryPayloadKeys.expires: payload['expires'] as String?,
+    EntryPayloadKeys.attachments:
+        ((payload['attachments'] as List?) ?? const <dynamic>[])
+            .map((item) => Map<String, dynamic>.from(item as Map))
+            .toList(growable: false),
   };
 }
 

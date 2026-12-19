@@ -89,7 +89,7 @@ class _EntryFormDialogContent extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rawProtected = initialFields['protected'];
+    final rawProtected = initialFields[EntryPayloadKeys.protected];
     final initiallyProtected = rawProtected is Map
         ? rawProtected.entries
               .where((entry) => entry.value == true)
