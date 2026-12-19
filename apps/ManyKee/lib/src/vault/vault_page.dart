@@ -224,7 +224,7 @@ class _VaultActions {
       loadVersions: () => vault.entryHistory(entry.uuid),
     );
     if (version == null || !context.mounted) return;
-    final when = formatVersionTime(version.modified);
+    final when = formatLocalTime(version.modified);
     final confirmed = await showMConfirmDialog(
       context,
       title: 'Restore this version?',

@@ -18,6 +18,7 @@ class EntryFormResult {
     required this.includedFields,
     required this.protectedFields,
     this.customFieldChanges = const <EntryChange>[],
+    this.expiryChange,
   });
 
   final String title;
@@ -31,7 +32,11 @@ class EntryFormResult {
   /// Custom fields added, edited, renamed, protected or removed.
   final List<EntryChange> customFieldChanges;
 
-  /// Every change as one edit: the standard fields, then custom fields.
+  /// A new expiry, or its removal, when the form changed it.
+  final EntryChange? expiryChange;
+
+  /// Every change as one edit: the standard fields, then custom fields,
+  /// then the expiry.
   List<EntryChange> toChanges() => <EntryChange>[
     for (final field in toFields().entries)
       EntryChange.setField(
@@ -40,6 +45,7 @@ class EntryFormResult {
         protected: protectedFields.contains(field.key),
       ),
     ...customFieldChanges,
+    ?expiryChange,
   ];
 
   Map<String, String?> toFields() => <String, String?>{
@@ -139,6 +145,17 @@ class _EntryFormDialogContent extends HookWidget {
     final customFieldsValid = customFields.value.every(
       (draft) => customFieldNameError(draft, customFields.value) == null,
     );
+
+    final initialExpiry = useMemoized(() => entryExpiry(initialFields));
+    final expires = useState(initialExpiry != null);
+    final expiryDate = useState<DateTime?>(initialExpiry);
+    final expiryValid = !expires.value || expiryDate.value != null;
+
+    EntryChange? expiryChange() {
+      final chosen = expires.value ? expiryDate.value : null;
+      if (chosen == initialExpiry) return null;
+      return EntryChange.setExpiry(chosen);
+    }
 
     void addCustomField() {
       customFields.value = <CustomFieldDraft>[
@@ -245,7 +262,7 @@ class _EntryFormDialogContent extends HookWidget {
       if (includedFields.contains('Title') && titleField.value.trim().isEmpty) {
         return;
       }
-      if (!customFieldsValid) return;
+      if (!customFieldsValid || !expiryValid) return;
       Navigator.of(context).pop(
         EntryFormResult(
           title: titleField.value.trim(),
@@ -264,6 +281,7 @@ class _EntryFormDialogContent extends HookWidget {
             customFields.value,
             removedCustomFields.value,
           ),
+          expiryChange: expiryChange(),
         ),
       );
     }
@@ -399,6 +417,28 @@ class _EntryFormDialogContent extends HookWidget {
             ),
           ),
           const SizedBox(height: 16),
+          _ExpiryField(
+            expires: expires.value,
+            date: expiryDate.value,
+            onExpiresChanged: (value) => expires.value = value,
+            onDateChanged: (value) {
+              // The field reports a calendar day. Make it that day here,
+              // at the saved time of day or else at midnight, so a typed
+              // date neither loses the time nor lands on the day before
+              // west of UTC.
+              final time = initialExpiry;
+              expiryDate.value = value == null
+                  ? null
+                  : DateTime(
+                      value.year,
+                      value.month,
+                      value.day,
+                      time?.hour ?? 0,
+                      time?.minute ?? 0,
+                    );
+            },
+          ),
+          const SizedBox(height: 16),
           CustomFieldsEditor(
             drafts: customFields.value,
             onAdd: addCustomField,
@@ -417,12 +457,66 @@ class _EntryFormDialogContent extends HookWidget {
         MButton(
           onPressed:
               !customFieldsValid ||
+                  !expiryValid ||
                   titleField.value.trim().isEmpty &&
                       (!titleWasProtected || titleTouched.value)
               ? null
               : submit,
           child: Text(submitLabel),
         ),
+      ],
+    );
+  }
+}
+
+/// "Expires" with a date, or no expiry.
+class _ExpiryField extends StatelessWidget {
+  const _ExpiryField({
+    required this.expires,
+    required this.date,
+    required this.onExpiresChanged,
+    required this.onDateChanged,
+  });
+
+  final bool expires;
+  final DateTime? date;
+  final ValueChanged<bool> onExpiresChanged;
+  final ValueChanged<DateTime?> onDateChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = MTheme.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            MCheckbox(
+              initialValue: expires,
+              semanticLabel: 'Expires',
+              onChanged: onExpiresChanged,
+            ),
+            const SizedBox(width: 8),
+            ExcludeSemantics(
+              child: Text('Expires', style: theme.typography.body),
+            ),
+          ],
+        ),
+        if (expires) ...<Widget>[
+          const SizedBox(height: 8),
+          MField(
+            label: 'Expiry date',
+            errorText: date == null ? 'Choose a date.' : null,
+            spacing: 4,
+            child: MDateField(
+              initialValue: date,
+              semanticLabel: 'Expiry date',
+              error: date == null,
+              onChanged: onDateChanged,
+            ),
+          ),
+        ],
       ],
     );
   }

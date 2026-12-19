@@ -19,7 +19,7 @@ Future<EntryVersion?> showEntryHistoryDialog(
 }
 
 /// "8 Dec 2026, 10:21" in local time.
-String formatVersionTime(DateTime? time) {
+String formatLocalTime(DateTime? time) {
   if (time == null) return 'Unknown time';
   const months = <String>[
     'Jan',
@@ -134,7 +134,7 @@ class _VersionRow extends StatelessWidget {
     final muted = theme.typography.caption.copyWith(
       color: theme.colors.mutedForeground,
     );
-    final when = formatVersionTime(version.modified);
+    final when = formatLocalTime(version.modified);
     final summary = <String>[
       if (version.title.isNotEmpty) version.title,
       if (version.username.isNotEmpty) version.username,

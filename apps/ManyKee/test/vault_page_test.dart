@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:keepass_ui/keepass_ui.dart' show VaultEntry, VaultGroup;
 import 'package:manyui/manyui.dart';
 import 'package:manykee/src/state/entry_change.dart';
+import 'package:manykee/src/vault/entry_history_dialog.dart'
+    show formatLocalTime;
 
 import 'unlock_page_test.dart' show FakeVaultState, appWith;
 
@@ -911,6 +913,166 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(state.calls, <String>['attach scan.pdf', 'detach notes.txt']);
+  });
+
+  testWidgets('expired entries are marked in the list and the detail', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final state = FakeVaultState(
+      initialFilePath: '/tmp/vault.kdbx',
+      initialEntries: <VaultEntry>[
+        VaultEntry(
+          uuid: 'e1',
+          title: 'Example',
+          username: 'alice',
+          url: '',
+          groupUuid: 'g1',
+          expires: DateTime.utc(2020, 3, 1),
+        ),
+        VaultEntry(
+          uuid: 'e2',
+          title: 'Fresh',
+          username: '',
+          url: '',
+          groupUuid: 'g1',
+          expires: DateTime.utc(2999),
+        ),
+      ],
+      entryFields: const <String, dynamic>{
+        'Title': 'Example',
+        EntryPayloadKeys.expires: '2020-03-01T12:00:00Z',
+      },
+    );
+    await _unlockVault(tester, state);
+
+    expect(find.text('Expired'), findsOneWidget);
+    expect(find.bySemanticsLabel('Example, expired'), findsWidgets);
+    expect(find.bySemanticsLabel('Fresh, expired'), findsNothing);
+
+    await tester.tap(find.text('Example'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Expired'), findsNWidgets(2));
+    expect(
+      find.text(formatLocalTime(DateTime.utc(2020, 3, 1, 12))),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the entry form sets and clears the expiry', (tester) async {
+    tester.view.physicalSize = const Size(1440, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final state = FakeVaultState(
+      initialFilePath: '/tmp/vault.kdbx',
+      entryFields: const <String, dynamic>{
+        'Title': 'Example',
+        EntryPayloadKeys.expires: '2027-01-31T12:00:00Z',
+      },
+    );
+    await _unlockVault(tester, state);
+    await tester.tap(find.text('Example'));
+    await tester.pump();
+    await tester.pump();
+
+    // Saving without touching the expiry leaves it alone.
+    await tester.tap(find.bySemanticsLabel('Edit entry').last);
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Expiry date'), findsWidgets);
+    await tester.tap(find.widgetWithText(MButton, 'Save'));
+    await tester.pumpAndSettle();
+    expect(
+      state.changedEntries.last.where(
+        (change) => change.toJson()['op'] == 'set_expiry',
+      ),
+      isEmpty,
+    );
+
+    // Unticking Expires clears it.
+    await tester.tap(find.bySemanticsLabel('Edit entry').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.bySemanticsLabel('Expires').last);
+    await tester.pump();
+    expect(find.bySemanticsLabel('Expiry date'), findsNothing);
+    await tester.tap(find.widgetWithText(MButton, 'Save'));
+    await tester.pumpAndSettle();
+    expect(state.changedEntries.last.last, EntryChange.setExpiry(null));
+  });
+
+  testWidgets('a typed expiry date keeps the saved time of day', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final state = FakeVaultState(
+      initialFilePath: '/tmp/vault.kdbx',
+      entryFields: const <String, dynamic>{
+        'Title': 'Example',
+        EntryPayloadKeys.expires: '2027-01-31T12:30:00Z',
+      },
+    );
+    await _unlockVault(tester, state);
+    await tester.tap(find.text('Example'));
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Edit entry').last);
+    await tester.pumpAndSettle();
+
+    // Typing clears the field on the way, as selecting it and typing over
+    // it does.
+    final input = find.descendant(
+      of: find.byType(MDateField),
+      matching: find.byType(EditableText),
+    );
+    await tester.enterText(input, '');
+    await tester.pump();
+    await tester.enterText(input, '2027-02-15');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(MButton, 'Save'));
+    await tester.pumpAndSettle();
+
+    final saved = DateTime.utc(2027, 1, 31, 12, 30).toLocal();
+    expect(
+      state.changedEntries.last.last,
+      EntryChange.setExpiry(DateTime(2027, 2, 15, saved.hour, saved.minute)),
+    );
+  });
+
+  testWidgets('a new expiry needs a date before saving', (tester) async {
+    tester.view.physicalSize = const Size(1440, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final state = FakeVaultState(initialFilePath: '/tmp/vault.kdbx');
+    await _unlockVault(tester, state);
+    await tester.tap(find.text('Example'));
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Edit entry').last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.bySemanticsLabel('Expires').last);
+    await tester.pump();
+    expect(find.text('Choose a date.'), findsOneWidget);
+    expect(
+      tester.widget<MButton>(find.widgetWithText(MButton, 'Save')).onPressed,
+      isNull,
+    );
   });
 
   testWidgets('custom fields can share a name with the metadata', (

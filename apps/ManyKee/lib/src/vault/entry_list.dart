@@ -33,6 +33,7 @@ class EntryList extends HookWidget {
   @override
   Widget build(BuildContext context) {
     final theme = MTheme.of(context);
+    final now = DateTime.now();
     final searchController = useMemoized(
       () => MController<String>(searchQuery),
     );
@@ -76,8 +77,17 @@ class EntryList extends HookWidget {
                   ? '(untitled)'
                   : entry.title;
 
+              final expired = entry.isExpiredAt(now);
               return MListTile(
                 title: Text(title, overflow: TextOverflow.ellipsis),
+                // The row's semantic label says "expired" already, and
+                // ManyUI keeps trailing text out of a labelled row's name.
+                trailing: expired
+                    ? const MBadge(
+                        variant: MBadgeVariant.destructive,
+                        child: Text('Expired'),
+                      )
+                    : null,
                 subtitle: _entrySubtitle(entry, searching).isNotEmpty
                     ? Text(
                         _entrySubtitle(entry, searching),
@@ -86,7 +96,7 @@ class EntryList extends HookWidget {
                     : null,
                 selected: selected,
                 onTap: () => onSelect(entry),
-                semanticLabel: title,
+                semanticLabel: expired ? '$title, expired' : title,
               );
             },
           );

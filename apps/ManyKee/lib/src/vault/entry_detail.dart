@@ -8,6 +8,7 @@ import 'package:manyui/manyui.dart';
 
 import '../state/entry_change.dart';
 import '../state/vault_state_provider.dart';
+import 'entry_history_dialog.dart' show formatLocalTime;
 import 'group_path.dart';
 
 /// Full entry inspector with protected-field reveal, custom fields, tags,
@@ -166,6 +167,8 @@ class EntryDetail extends HookConsumerWidget {
     final tags = _tags(loaded[EntryPayloadKeys.tags]);
     final customFields = _customFields(loaded);
     final attachments = EntryAttachment.listFrom(loaded);
+    final expiry = entryExpiry(loaded);
+    final expired = expiry != null && !expiry.isAfter(DateTime.now());
     final hasPassword =
         loaded.containsKey('Password') || protected['Password'] == true;
 
@@ -366,6 +369,12 @@ class EntryDetail extends HookConsumerWidget {
           )
         else if (notes.isNotEmpty)
           _Field(label: 'Notes', value: notes, multiline: true),
+        if (expiry != null)
+          _Field(
+            label: expired ? 'Expired' : 'Expires',
+            value: formatLocalTime(expiry),
+            valueColor: expired ? theme.colors.destructive : null,
+          ),
         if (totpCode != null)
           _Field(
             label: 'One-time code',
@@ -547,10 +556,12 @@ class _Field extends StatelessWidget {
     this.actions = const <Widget>[],
     this.monospace = false,
     this.multiline = false,
+    this.valueColor,
   });
 
   final String label;
   final String value;
+  final Color? valueColor;
   final String? description;
   final List<Widget> actions;
   final bool monospace;
@@ -570,7 +581,8 @@ class _Field extends StatelessWidget {
       description: description,
       value: Text(
         value,
-        style: monospace ? theme.typography.code : theme.typography.body,
+        style: (monospace ? theme.typography.code : theme.typography.body)
+            .copyWith(color: valueColor),
         maxLines: multiline ? null : 2,
         overflow: multiline ? null : TextOverflow.ellipsis,
       ),
