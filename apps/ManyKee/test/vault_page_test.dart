@@ -829,6 +829,90 @@ void main() {
     expect(state.calls, isEmpty);
   });
 
+  testWidgets('attachments are listed, saved, added and removed', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final picker = _FakeFilePicker(
+      savePath: '/tmp/scan.pdf',
+      picked: PlatformFile(
+        name: 'scan.pdf',
+        size: 3,
+        bytes: Uint8List.fromList(<int>[7, 8, 9]),
+      ),
+    );
+    FilePicker.platform = picker;
+    addTearDown(() => FilePicker.platform = _FakeFilePicker());
+    final state = FakeVaultState(
+      initialFilePath: '/tmp/vault.kdbx',
+      entryFields: const <String, dynamic>{
+        'Title': 'Example',
+        'attachments': <Map<String, Object>>[
+          <String, Object>{'name': 'scan.pdf', 'size': 2048},
+          <String, Object>{'name': 'notes.txt', 'size': 12},
+        ],
+      },
+    );
+    state.attachments['scan.pdf'] = Uint8List.fromList(<int>[1, 2, 3]);
+    await _unlockVault(tester, state);
+    await tester.tap(find.text('Example'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('scan.pdf'), findsOneWidget);
+    // The Attachments heading says what the rows are; no paperclip per row.
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is MIcon && widget.icon == MIconData.attachment,
+      ),
+      findsNothing,
+    );
+    expect(find.text('2.0 KB'), findsOneWidget);
+    expect(find.text('12 bytes'), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel('Save scan.pdf').last);
+    await tester.pumpAndSettle();
+    expect(picker.saved.single.$1, 'scan.pdf');
+    expect(picker.saved.single.$2, <int>[1, 2, 3]);
+    expect(find.text('Saved scan.pdf.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+
+    // Adding a file with a name the entry has asks before replacing.
+    await tester.tap(find.text('Add attachment'));
+    await tester.pumpAndSettle();
+    expect(find.text('Replace attachment?'), findsOneWidget);
+    expect(
+      find.text(
+        'Example already has scan.pdf. The new file will replace it, '
+        "and the entry's history keeps the old one.",
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.widgetWithText(MButton, 'Replace'));
+    await tester.pumpAndSettle();
+    expect(state.attachments['scan.pdf'], <int>[7, 8, 9]);
+
+    await tester.tap(find.bySemanticsLabel('Remove notes.txt').last);
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        "notes.txt will be removed from Example. The entry's history keeps "
+        'a copy.',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.widgetWithText(MButton, 'Remove'));
+    await tester.pumpAndSettle();
+
+    expect(state.calls, <String>['attach scan.pdf', 'detach notes.txt']);
+  });
+
   testWidgets('expiry and attachments are not shown as custom fields', (
     tester,
   ) async {
@@ -1240,9 +1324,27 @@ Future<void> _unlockVault(WidgetTester tester, FakeVaultState state) async {
 }
 
 class _FakeFilePicker extends FilePicker {
-  _FakeFilePicker({this.savePath});
+  _FakeFilePicker({this.savePath, this.picked});
 
   final String? savePath;
+  final PlatformFile? picked;
+  final List<(String?, Uint8List?)> saved = <(String?, Uint8List?)>[];
+
+  @override
+  Future<FilePickerResult?> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    bool allowCompression = true,
+    int compressionQuality = 30,
+    bool allowMultiple = false,
+    bool withData = false,
+    bool withReadStream = false,
+    bool readSequential = false,
+    bool lockParentWindow = false,
+  }) async => picked == null ? null : FilePickerResult(<PlatformFile>[picked!]);
 
   @override
   Future<String?> saveFile({
@@ -1254,6 +1356,7 @@ class _FakeFilePicker extends FilePicker {
     Uint8List? bytes,
     bool lockParentWindow = false,
   }) async {
+    saved.add((fileName, bytes));
     return savePath;
   }
 }

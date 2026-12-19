@@ -6,6 +6,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:keepass_ui/keepass_ui.dart' show ClipboardManager, VaultEntry;
 import 'package:manyui/manyui.dart';
 
+import '../state/entry_change.dart';
 import '../state/vault_state_provider.dart';
 import 'group_path.dart';
 
@@ -18,6 +19,9 @@ class EntryDetail extends HookConsumerWidget {
     this.onEditEntry,
     this.onShowHistory,
     this.onMoveEntry,
+    this.onDownloadAttachment,
+    this.onAddAttachment,
+    this.onRemoveAttachment,
     this.onRestoreEntry,
     this.onDeleteEntry,
     this.deletesForGood = false,
@@ -29,6 +33,11 @@ class EntryDetail extends HookConsumerWidget {
   final VoidCallback? onEditEntry;
   final VoidCallback? onShowHistory;
   final VoidCallback? onMoveEntry;
+  final ValueChanged<String>? onDownloadAttachment;
+
+  /// Called with the names the entry's attachments already have.
+  final ValueChanged<List<String>>? onAddAttachment;
+  final ValueChanged<String>? onRemoveAttachment;
 
   /// Moves the entry out of the Recycle Bin. Set only for entries in it.
   final VoidCallback? onRestoreEntry;
@@ -161,6 +170,7 @@ class EntryDetail extends HookConsumerWidget {
     final notes = loaded['Notes'] as String? ?? '';
     final tags = _tags(loaded['Tags']);
     final customFields = _customFields(loaded);
+    final attachments = EntryAttachment.listFrom(loaded);
     final hasPassword =
         loaded.containsKey('Password') || protected['Password'] == true;
 
@@ -417,6 +427,17 @@ class EntryDetail extends HookConsumerWidget {
                 .toList(growable: false),
           ),
         ],
+        if (attachments.isNotEmpty || onAddAttachment != null)
+          _Attachments(
+            attachments: attachments,
+            onDownload: onDownloadAttachment,
+            onRemove: onRemoveAttachment,
+            onAdd: onAddAttachment == null
+                ? null
+                : () => onAddAttachment!(<String>[
+                    for (final attachment in attachments) attachment.name,
+                  ]),
+          ),
       ],
     );
   }
@@ -558,6 +579,97 @@ class _Field extends StatelessWidget {
       trailing: actions.isEmpty
           ? null
           : Row(mainAxisSize: MainAxisSize.min, children: actions),
+    );
+  }
+}
+
+/// "512 bytes", "2.0 KB", "1.4 MB".
+String formatAttachmentSize(int bytes) {
+  if (bytes < 1024) return bytes == 1 ? '1 byte' : '$bytes bytes';
+  if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+  return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+}
+
+class _Attachments extends StatelessWidget {
+  const _Attachments({
+    required this.attachments,
+    required this.onDownload,
+    required this.onRemove,
+    required this.onAdd,
+  });
+
+  final List<EntryAttachment> attachments;
+  final ValueChanged<String>? onDownload;
+  final ValueChanged<String>? onRemove;
+  final VoidCallback? onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = MTheme.of(context);
+    final muted = theme.typography.caption.copyWith(
+      color: theme.colors.mutedForeground,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text('Attachments', style: muted),
+          const SizedBox(height: 7),
+          for (final attachment in attachments)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          attachment.name,
+                          style: theme.typography.body,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          formatAttachmentSize(attachment.size),
+                          style: muted,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (onDownload != null)
+                    MIconButton(
+                      icon: MIconData.arrowDown,
+                      label: 'Save ${attachment.name}',
+                      size: MButtonSize.sm,
+                      onPressed: () => onDownload!(attachment.name),
+                    ),
+                  if (onRemove != null)
+                    MIconButton(
+                      icon: MIconData.trash,
+                      label: 'Remove ${attachment.name}',
+                      size: MButtonSize.sm,
+                      onPressed: () => onRemove!(attachment.name),
+                    ),
+                ],
+              ),
+            ),
+          if (onAdd != null)
+            MButton(
+              variant: MButtonVariant.outline,
+              size: MButtonSize.sm,
+              onPressed: onAdd,
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  MIcon(MIconData.plus, size: 14, excludeFromSemantics: true),
+                  SizedBox(width: 6),
+                  Text('Add attachment'),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

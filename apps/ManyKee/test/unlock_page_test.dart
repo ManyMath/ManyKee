@@ -379,6 +379,24 @@ class FakeVaultState extends ManyKeeVaultState {
   Future<void> restoreEntryVersion(String entryUuid, int index) =>
       _record('restore version $index of $entryUuid');
 
+  final Map<String, Uint8List> attachments = <String, Uint8List>{};
+
+  @override
+  Future<Uint8List?> readAttachment(String entryUuid, String name) async =>
+      attachments[name];
+
+  @override
+  Future<void> setAttachment(String entryUuid, String name, List<int> bytes) {
+    attachments[name] = Uint8List.fromList(bytes);
+    return _record('attach $name');
+  }
+
+  @override
+  Future<void> removeAttachment(String entryUuid, String name) {
+    attachments.remove(name);
+    return _record('detach $name');
+  }
+
   @override
   Future<int> countEntries(String groupUuid) async =>
       entryCounts[groupUuid] ?? 0;

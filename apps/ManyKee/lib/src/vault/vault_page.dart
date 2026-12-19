@@ -14,6 +14,7 @@ import '../state/settings_state.dart';
 import '../state/vault_state_provider.dart';
 import '../state/vault_sessions.dart';
 import '../theme.dart';
+import 'attachment_files.dart';
 import 'confirm_dialog.dart';
 import 'entry_detail.dart';
 import 'entry_form_dialog.dart';
@@ -242,6 +243,93 @@ class _VaultActions {
     } catch (error) {
       if (context.mounted) {
         _showActionError(context, error, 'restore the version');
+      }
+    }
+  }
+
+  Future<void> downloadAttachment(String name) async {
+    final entry = vault.selectedEntry;
+    if (entry == null) return;
+    try {
+      final bytes = await vault.readAttachment(entry.uuid, name);
+      if (bytes == null) throw StateError('missing attachment');
+      final saved = await saveAttachmentFile(bytes, name);
+      if (saved && context.mounted) {
+        _showDone(context, kIsWeb ? 'Downloaded $name.' : 'Saved $name.');
+      }
+    } catch (error) {
+      if (context.mounted) {
+        _showActionError(context, error, 'save the attachment');
+      }
+    }
+  }
+
+  Future<void> addAttachment(List<String> existingNames) async {
+    final entry = vault.selectedEntry;
+    if (entry == null) return;
+    final PlatformFile file;
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        dialogTitle: 'Add attachment',
+        withData: true,
+      );
+      if (result == null || result.files.isEmpty) return;
+      file = result.files.single;
+    } catch (error) {
+      if (context.mounted) {
+        _showActionError(context, error, 'add the attachment');
+      }
+      return;
+    }
+    final bytes = file.bytes;
+    if (bytes == null) {
+      if (context.mounted) {
+        _showActionError(
+          context,
+          StateError('no data'),
+          'read the chosen file',
+        );
+      }
+      return;
+    }
+    if (!context.mounted) return;
+    if (existingNames.contains(file.name)) {
+      final replace = await showDeleteConfirmDialog(
+        context,
+        title: 'Replace attachment?',
+        message:
+            '${_entryName(entry)} already has ${file.name}. The new file '
+            'will replace it, and the entry\'s history keeps the old one.',
+        submitLabel: 'Replace',
+      );
+      if (!replace) return;
+    }
+    try {
+      await vault.setAttachment(entry.uuid, file.name, bytes);
+    } catch (error) {
+      if (context.mounted) {
+        _showActionError(context, error, 'add the attachment');
+      }
+    }
+  }
+
+  Future<void> removeAttachment(String name) async {
+    final entry = vault.selectedEntry;
+    if (entry == null) return;
+    final confirmed = await showDeleteConfirmDialog(
+      context,
+      title: 'Remove attachment?',
+      message:
+          '$name will be removed from ${_entryName(entry)}. '
+          'The entry\'s history keeps a copy.',
+      submitLabel: 'Remove',
+    );
+    if (!confirmed) return;
+    try {
+      await vault.removeAttachment(entry.uuid, name);
+    } catch (error) {
+      if (context.mounted) {
+        _showActionError(context, error, 'remove the attachment');
       }
     }
   }
@@ -830,6 +918,9 @@ Widget _entryDetail(
     onEditEntry: actions.editEntry,
     onShowHistory: actions.showHistory,
     onMoveEntry: actions.moveEntry,
+    onDownloadAttachment: actions.downloadAttachment,
+    onAddAttachment: actions.addAttachment,
+    onRemoveAttachment: actions.removeAttachment,
     onRestoreEntry: inBin ? actions.restoreEntry : null,
     onDeleteEntry: actions.deleteEntry,
     deletesForGood: inBin || !vault.recycleBinEnabled,
