@@ -6,7 +6,7 @@ import 'package:manyui/manyui.dart';
 Future<String?> showSavePasswordDialog(
   BuildContext context, {
   String title = 'Save changes',
-  String message = 'Enter the master password to save this database.',
+  String message = 'Enter the master password to save this vault.',
 }) {
   return showMDialog<String>(
     context,

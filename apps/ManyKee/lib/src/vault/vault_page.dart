@@ -1,5 +1,5 @@
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -37,12 +37,11 @@ void _showActionError(BuildContext context, Object error, String action) {
 
 /// The toast for a failed vault action: what failed and, when it is known
 /// and useful, why. Raw engine errors stay out of it.
-@visibleForTesting
 String actionErrorMessage(String action, Object error) {
   final raw = error.toString().toLowerCase();
   if (raw.contains('recycle bin is not enabled')) {
     return 'Could not $action. The Recycle Bin is turned off in this '
-        'database.';
+        'vault.';
   }
   // These are written by the app itself for the person using it.
   final message = switch (error) {
@@ -86,7 +85,7 @@ class _VaultActions {
       final password = await showSavePasswordDialog(
         context,
         title: 'Save a copy',
-        message: 'Enter the master password for the downloaded database.',
+        message: 'Enter the master password for the downloaded vault.',
       );
       if (password == null) return;
       try {
@@ -97,7 +96,7 @@ class _VaultActions {
         if (context.mounted) {
           showMToast(
             context,
-            builder: (_) => const Text('Database copy downloaded.'),
+            builder: (_) => const Text('Vault copy downloaded.'),
             duration: const Duration(seconds: 2),
           );
         }
@@ -125,7 +124,7 @@ class _VaultActions {
     final password = await showSavePasswordDialog(
       context,
       title: 'Save a copy',
-      message: 'Enter the master password for the copied database.',
+      message: 'Enter the master password for the copied vault.',
     );
     if (password == null) return;
 
@@ -137,7 +136,7 @@ class _VaultActions {
       if (context.mounted) {
         showMToast(
           context,
-          builder: (_) => const Text('Database copy saved.'),
+          builder: (_) => const Text('Vault copy saved.'),
           duration: const Duration(seconds: 2),
         );
       }
@@ -149,8 +148,12 @@ class _VaultActions {
   Future<void> discardAndLock() async {
     final confirmed = await showDeleteConfirmDialog(
       context,
-      title: 'Discard changes?',
-      message: 'Unsaved changes will be lost and the vault will lock.',
+      title: vault.lastFilename == null
+          ? 'Discard changes?'
+          : "Discard changes to '${vault.lastFilename}'?",
+      message:
+          'Your unsaved changes will be lost and the vault will lock. '
+          'This can\'t be undone.',
       submitLabel: 'Discard',
     );
     if (!confirmed) return;
@@ -163,7 +166,10 @@ class _VaultActions {
       return;
     }
 
-    final action = await showUnsavedChangesDialog(context);
+    final action = await showUnsavedChangesDialog(
+      context,
+      name: vault.lastFilename,
+    );
     if (action == null) return;
     switch (action) {
       case UnsavedChangesAction.save:
@@ -226,7 +232,7 @@ class _VaultActions {
     final when = formatLocalTime(version.modified);
     final confirmed = await showMConfirmDialog(
       context,
-      title: 'Restore this version?',
+      title: 'Restore the version from $when?',
       message:
           '${_entryName(entry)} will go back to how it was on $when. '
           'The current values stay in its history.',
@@ -295,7 +301,7 @@ class _VaultActions {
     if (existingNames.contains(file.name)) {
       final replace = await showDeleteConfirmDialog(
         context,
-        title: 'Replace attachment?',
+        title: "Replace '${file.name}'?",
         message:
             '${_entryName(entry)} already has ${file.name}. The new file '
             'will replace it, and the entry\'s history keeps the old one.',
@@ -317,7 +323,7 @@ class _VaultActions {
     if (entry == null) return;
     final confirmed = await showDeleteConfirmDialog(
       context,
-      title: 'Remove attachment?',
+      title: "Remove '$name'?",
       message:
           '$name will be removed from ${_entryName(entry)}. '
           'The entry\'s history keeps a copy.',
@@ -361,10 +367,13 @@ class _VaultActions {
         !vault.recycleBinEnabled || _entryInRecycleBin(vault, entry);
     final confirmed = await showDeleteConfirmDialog(
       context,
-      title: forGood ? 'Delete entry for good?' : 'Delete entry?',
+      title: forGood
+          ? '${_deleteTitle(entry)} for good?'
+          : '${_deleteTitle(entry)}?',
       message: forGood
           ? '$name will be deleted for good. This can\'t be undone.'
-          : '$name will move to the Recycle Bin.',
+          : '$name will move to the Recycle Bin, where you can restore '
+                'it.',
     );
     if (!confirmed) return;
     try {
@@ -439,11 +448,14 @@ class _VaultActions {
     final forGood = !vault.recycleBinEnabled;
     final confirmed = await showDeleteConfirmDialog(
       context,
-      title: forGood ? 'Delete group for good?' : 'Delete group?',
+      title: forGood
+          ? "Delete '${group.name}' for good?"
+          : "Delete '${group.name}'?",
       message: forGood
           ? '${group.name} and everything in it will be deleted for good. '
                 'This can\'t be undone.'
-          : '${group.name} and everything in it will move to the Recycle Bin.',
+          : '${group.name} and everything in it will move to the Recycle '
+                'Bin, where you can restore them.',
     );
     if (!confirmed) return;
     try {
@@ -460,7 +472,7 @@ class _VaultActions {
   Future<void> deleteGroupForGood(VaultGroup group) async {
     final confirmed = await showDeleteConfirmDialog(
       context,
-      title: 'Delete group for good?',
+      title: "Delete '${group.name}' for good?",
       message:
           '${group.name} and everything in it will be deleted for good. '
           'This can\'t be undone.',
@@ -521,6 +533,12 @@ class _VaultActions {
 
 String _entryName(VaultEntry entry) =>
     entry.title.isEmpty || entry.titleProtected ? 'This entry' : entry.title;
+
+/// "Delete 'Mail'" for a titled entry, "Delete this entry" otherwise.
+String _deleteTitle(VaultEntry entry) =>
+    entry.title.isEmpty || entry.titleProtected
+    ? 'Delete this entry'
+    : "Delete '${entry.title}'";
 
 /// What emptying the bin deletes, as a sentence subject: "2 entries and the
 /// group Old". Null when the bin is empty.
@@ -738,14 +756,12 @@ class _VaultHeaderMenu extends HookWidget {
             ),
             if (canMerge && onMerge != null)
               _HeaderMenuAction(
-                label: 'Merge databases…',
+                label: 'Merge vaults…',
                 onPressed: () => run(onMerge!),
               ),
             if (onDatabases != null)
               _HeaderMenuAction(
-                label: databaseCount > 1
-                    ? 'Databases ($databaseCount)'
-                    : 'Databases',
+                label: databaseCount > 1 ? 'Vaults ($databaseCount)' : 'Vaults',
                 onPressed: () => run(onDatabases!),
               ),
             _HeaderMenuAction(

@@ -84,10 +84,10 @@ abstract class ManyKeeVaultState extends VaultState {
     required String filePath,
     required String password,
     String? filename,
-  }) => throw UnimplementedError('Database creation is not implemented.');
+  }) => throw UnimplementedError('Vault creation is not implemented.');
 
   /// Forgets [lastFilePath] and any remembered key file so the unlock page
-  /// returns to the full "choose a database" view.
+  /// returns to the full "choose a vault" view.
   void openDifferentFile();
 
   @override

@@ -501,7 +501,7 @@ class VaultSessionsController extends ManyKeeVaultState {
     if (filePath != null && filePath.trim().isNotEmpty) {
       return filePath.split(RegExp(r'[/\\]')).last;
     }
-    return vault.isLocked ? 'Locked database' : 'Untitled database';
+    return vault.isLocked ? 'Locked vault' : 'Untitled vault';
   }
 
   /// What the row needs beyond its label: a state that is not the normal
@@ -511,7 +511,7 @@ class VaultSessionsController extends ManyKeeVaultState {
     final path = vault.lastFilePath;
     final hasFile = path != null && path.trim().isNotEmpty;
     final parts = <String>[
-      // Without a file the label already reads "Locked database".
+      // Without a file the label already reads "Locked vault".
       if (vault.isLocked && hasFile) 'Locked',
       if (vault.isDirty) 'Unsaved changes',
       // On web the path is only the file name the label already shows.

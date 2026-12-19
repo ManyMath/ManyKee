@@ -11,7 +11,7 @@ import 'package:manyui/manyui.dart';
 
 const _pathA = '/vaults/a.kdbx';
 const _pathB = '/vaults/b.kdbx';
-const _openAButton = 'Open database A (your open vault)';
+const _openAButton = 'Open vault A (this vault)';
 
 class _FakeMergeService implements MergeService {
   static const acceptedPassword = 'correct';
@@ -163,7 +163,7 @@ Future<void> _reachConfirmStep(
   await tester.pump();
   await tester.pump();
   expect(find.text('b.kdbx'), findsOneWidget);
-  await _enterPasswordAndOpen(tester, 'correct', 'Open database B');
+  await _enterPasswordAndOpen(tester, 'correct', 'Open vault B');
   expect(service.openedB, _pathB);
   expect(find.text('Review merge'), findsOneWidget);
 }
@@ -179,7 +179,10 @@ void main() {
 
     await _enterPasswordAndOpen(tester, 'wrong', _openAButton);
 
-    expect(find.text('Incorrect password.'), findsOneWidget);
+    expect(
+      find.text('Could not unlock the vault. Check the password.'),
+      findsOneWidget,
+    );
     expect(find.textContaining('invalid credentials'), findsNothing);
     expect(service.openedA, isNull);
     // Still on step A.
@@ -200,7 +203,7 @@ void main() {
     await tester.tap(find.widgetWithText(MButton, 'Choose destination…'));
     await tester.pump();
 
-    expect(find.textContaining('cannot overwrite database A'), findsOneWidget);
+    expect(find.textContaining('cannot overwrite vault A'), findsOneWidget);
     expect(find.text('Choose destination…'), findsOneWidget);
     expect(find.text(_pathA), findsNothing);
   });
@@ -219,7 +222,7 @@ void main() {
     await tester.tap(find.widgetWithText(MButton, 'Choose destination…'));
     await tester.pump();
 
-    expect(find.textContaining('cannot overwrite database A'), findsOneWidget);
+    expect(find.textContaining('cannot overwrite vault A'), findsOneWidget);
     expect(find.text('Choose destination…'), findsOneWidget);
   });
 

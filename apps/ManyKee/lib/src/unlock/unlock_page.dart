@@ -42,7 +42,7 @@ class UnlockPage extends HookConsumerWidget {
             MButton(
               variant: MButtonVariant.ghost,
               onPressed: () => showVaultSessionsDialog(context, sessions),
-              child: const Text('Databases'),
+              child: const Text('Vaults'),
             ),
           MButton(
             variant: MButtonVariant.ghost,
@@ -114,7 +114,7 @@ class _UnlockForm extends HookConsumerWidget {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: const <String>['kdbx'],
-        dialogTitle: 'Choose a database',
+        dialogTitle: 'Choose a vault',
         withData: kIsWeb,
       );
       if (result != null && result.files.isNotEmpty) {
@@ -177,7 +177,7 @@ class _UnlockForm extends HookConsumerWidget {
         selectedPath = kIsWeb
             ? _newDatabaseName
             : await FilePicker.platform.saveFile(
-                dialogTitle: 'Create a database',
+                dialogTitle: 'Create a vault',
                 fileName: _newDatabaseName,
                 type: FileType.custom,
                 allowedExtensions: const <String>['kdbx'],
@@ -185,7 +185,7 @@ class _UnlockForm extends HookConsumerWidget {
       } catch (e) {
         vault.setErrorWithDetail(
           'CREATE_DATABASE_FAILED',
-          'Could not create the database. Try again.',
+          'Could not create the vault. Try again.',
           detail: truncateErrorDetail(e.toString()),
         );
         return;
@@ -204,12 +204,12 @@ class _UnlockForm extends HookConsumerWidget {
       } on UnimplementedError catch (e) {
         vault.setError(
           'UNSUPPORTED',
-          e.message ?? 'Database creation is not supported on this platform.',
+          e.message ?? 'Vault creation is not supported on this platform.',
         );
       } catch (e) {
         vault.setErrorWithDetail(
           'CREATE_DATABASE_FAILED',
-          'Could not create the database. Try again.',
+          'Could not create the vault. Try again.',
           detail: truncateErrorDetail(e.toString()),
         );
       }
@@ -234,7 +234,7 @@ class _UnlockForm extends HookConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         const MSectionHeader(
-          title: 'Unlock a database',
+          title: 'Unlock a vault',
           description: 'Open a KeePass (.kdbx) file.',
         ),
         const SizedBox(height: 16),
@@ -242,7 +242,7 @@ class _UnlockForm extends HookConsumerWidget {
           MButton(
             variant: MButtonVariant.outline,
             onPressed: busy ? null : createDatabase,
-            child: Text(creating.value ? 'Creating…' : 'Create new database…'),
+            child: Text(creating.value ? 'Creating…' : 'Create new vault…'),
           ),
         if (recents.isNotEmpty) ...[
           const SizedBox(height: 24),
@@ -259,7 +259,7 @@ class _UnlockForm extends HookConsumerWidget {
         ],
         const SizedBox(height: 24),
         MField(
-          label: 'Database',
+          label: 'Vault file',
           focusNode: databaseFocus,
           enabled: !busy,
           child: MButton(
@@ -318,7 +318,7 @@ class _UnlockForm extends HookConsumerWidget {
   }
 }
 
-const String _newDatabaseName = 'NewDatabase.kdbx';
+const String _newDatabaseName = 'NewVault.kdbx';
 
 class _CreateDatabaseRequest {
   const _CreateDatabaseRequest({required this.password});
@@ -331,7 +331,7 @@ Future<_CreateDatabaseRequest?> _showCreateDatabaseDialog(
 ) {
   return showMDialog<_CreateDatabaseRequest>(
     context,
-    semanticLabel: 'Create new database',
+    semanticLabel: 'Create new vault',
     builder: (BuildContext ctx) => const _CreateDatabaseDialogContent(),
   );
 }
@@ -358,9 +358,9 @@ class _CreateDatabaseDialogContent extends HookWidget {
     }
 
     return MDialogContent(
-      title: 'Create database',
+      title: 'Create vault',
       description: kIsWeb
-          ? 'The new database downloads as $_newDatabaseName. Saving '
+          ? 'The new vault downloads as $_newDatabaseName. Saving '
                 'changes downloads it again.'
           : null,
       maxWidth: 380,
@@ -374,7 +374,7 @@ class _CreateDatabaseDialogContent extends HookWidget {
             spacing: 4,
             child: MSecretField(
               focusNode: passwordFocus,
-              semanticLabel: 'New database master password',
+              semanticLabel: 'New vault master password',
               autofocus: true,
               onChanged: (value) => password.value = value,
               onSubmitted: (_) => submit(),
@@ -388,7 +388,7 @@ class _CreateDatabaseDialogContent extends HookWidget {
             errorText: mismatch ? 'Passwords do not match.' : null,
             child: MSecretField(
               focusNode: confirmFocus,
-              semanticLabel: 'Confirm new database master password',
+              semanticLabel: 'Confirm new vault master password',
               error: mismatch,
               onChanged: (value) => confirm.value = value,
               onSubmitted: (_) => submit(),
@@ -497,7 +497,7 @@ class _ReUnlockForm extends HookConsumerWidget {
         MButton(
           variant: MButtonVariant.ghost,
           onPressed: unlocking.value ? null : vault.openDifferentFile,
-          child: const Text('Open different database'),
+          child: const Text('Open a different vault'),
         ),
       ],
     );
@@ -803,7 +803,7 @@ Future<void> _runUnlock({
       vault.setErrorWithDetail(
         'FILE_ACCESS_EXPIRED',
         'ManyKee no longer has permission to open this file.',
-        detail: 'Choose the database file again to refresh macOS file access.',
+        detail: 'Choose the vault file again to refresh macOS file access.',
       );
       return;
     }
@@ -830,7 +830,7 @@ Future<void> _runUnlock({
   } on PlatformException catch (e) {
     vault.setErrorWithDetail(
       'FILE_ACCESS_REQUIRED',
-      'Select this database again to restore file access.',
+      'Select this vault again to restore file access.',
       detail: truncateErrorDetail(e.message ?? e.toString()),
     );
   } on UnimplementedError catch (e) {

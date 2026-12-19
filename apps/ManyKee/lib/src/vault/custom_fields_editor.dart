@@ -264,7 +264,7 @@ class _CustomFieldRow extends HookWidget {
           if (context.mounted) {
             showMToast(
               context,
-              builder: (_) => Text('$label could not be revealed.'),
+              builder: (_) => Text('Could not reveal $label.'),
               duration: const Duration(seconds: 2),
             );
           }

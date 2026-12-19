@@ -464,7 +464,7 @@ void main() {
   testWidgets('fresh unlock form renders', (tester) async {
     await tester.pumpWidget(appWith(FakeVaultState()));
 
-    expect(find.text('Unlock a database'), findsOneWidget);
+    expect(find.text('Unlock a vault'), findsOneWidget);
     expect(find.text('Choose file…'), findsOneWidget);
     expect(find.text('Unlock'), findsOneWidget);
 
@@ -480,7 +480,7 @@ void main() {
   ) async {
     await tester.pumpWidget(appWith(FakeVaultState(creationSupported: false)));
 
-    expect(find.text('Create new database…'), findsNothing);
+    expect(find.text('Create new vault…'), findsNothing);
     expect(find.text('Choose file…'), findsOneWidget);
   });
 
@@ -503,7 +503,10 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('Incorrect password or key file.'), findsOneWidget);
+    expect(
+      find.text('Could not unlock the vault. Check the password and key file.'),
+      findsOneWidget,
+    );
     // Backend detail is retained in state for diagnostics, but not disclosed
     // as primary UI copy on the unlock surface.
     expect(find.text('invalid credentials or corrupt database'), findsNothing);
@@ -522,7 +525,10 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('Incorrect password or key file.'), findsOneWidget);
+    expect(
+      find.text('Could not unlock the vault. Check the password and key file.'),
+      findsOneWidget,
+    );
     expect(state.isLocked, isTrue);
 
     await tester.enterText(find.byType(EditableText), 'correct');
@@ -544,7 +550,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(appWith(FakeVaultState()));
-    expect(find.text('Merge databases…'), findsNothing);
+    expect(find.text('Merge vaults…'), findsNothing);
   });
 
   testWidgets('recent databases render in an inset list', (tester) async {
@@ -913,10 +919,10 @@ void main() {
     final state = FakeVaultState();
     await tester.pumpWidget(appWith(state));
 
-    await tester.tap(find.text('Create new database…'));
+    await tester.tap(find.text('Create new vault…'));
     await tester.pump();
 
-    expect(find.text('Create database'), findsOneWidget);
+    expect(find.text('Create vault'), findsOneWidget);
 
     final dialogFields = find.descendant(
       of: find.byType(MDialog),

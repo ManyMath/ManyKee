@@ -20,7 +20,7 @@ void main() {
     expect(
       message,
       'Could not delete the entry. The Recycle Bin is turned off in this '
-      'database.',
+      'vault.',
     );
   });
 
@@ -29,10 +29,10 @@ void main() {
       actionErrorMessage(
         'save the changes',
         UnsupportedError(
-          'Saving YubiKey-protected databases is not supported on web yet.',
+          'Saving YubiKey-protected vaults is not supported on web yet.',
         ),
       ),
-      'Could not save the changes. Saving YubiKey-protected databases is not '
+      'Could not save the changes. Saving YubiKey-protected vaults is not '
       'supported on web yet.',
     );
   });

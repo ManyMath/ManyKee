@@ -31,8 +31,8 @@ UnlockError mapUnlockError(
     return (
       code: 'NATIVE_LIB_MISSING',
       message:
-          'The KeePass engine could not be loaded. This is an app '
-          'packaging problem, not an issue with your database file.',
+          'Could not start ManyKee. Your vault files are not affected. '
+          'Restart ManyKee and try again.',
       detail: detail,
     );
   }
@@ -40,15 +40,15 @@ UnlockError mapUnlockError(
     if (message.contains('disconnect') || message.contains('removed')) {
       return (
         code: 'YUBIKEY_DISCONNECTED',
-        message: 'YubiKey was disconnected. Reconnect it and try again.',
+        message: 'Could not reach the YubiKey. Reconnect it and try again.',
         detail: detail,
       );
     }
     return (
       code: 'YUBIKEY_FAILED',
       message:
-          'YubiKey communication failed. Make sure it is plugged in '
-          '(touch it if it blinks) and try again.',
+          'Could not read the YubiKey. Make sure it is plugged in, touch '
+          'it if it blinks, and try again.',
       detail: detail,
     );
   }
@@ -60,8 +60,8 @@ UnlockError mapUnlockError(
     return (
       code: 'WRONG_PASSWORD',
       message: keyFileAllowed
-          ? 'Incorrect password or key file.'
-          : 'Incorrect password.',
+          ? 'Could not unlock the vault. Check the password and key file.'
+          : 'Could not unlock the vault. Check the password.',
       detail: detail,
     );
   }
@@ -77,7 +77,9 @@ UnlockError mapUnlockError(
   if (message.contains('permission') || message.contains('denied')) {
     return (
       code: 'PERMISSION_DENIED',
-      message: 'Permission denied. Check file permissions and try again.',
+      message:
+          'Could not open the file. Check that ManyKee is allowed to read '
+          'it.',
       detail: detail,
     );
   }
@@ -85,8 +87,8 @@ UnlockError mapUnlockError(
     return (
       code: 'FILE_LOCKED',
       message:
-          'File is locked by another process. Close other applications '
-          'using this file and try again.',
+          'Could not open the file because another app is using it. Close '
+          'that app and try again.',
       detail: detail,
     );
   }
@@ -95,14 +97,16 @@ UnlockError mapUnlockError(
       message.contains('database version')) {
     return (
       code: 'NOT_A_DATABASE',
-      message: 'This file is not a KeePass database, or it is damaged.',
+      message:
+          'Could not open the file. It is not a KeePass database, or it is '
+          'damaged.',
       detail: detail,
     );
   }
   if (message.contains('header') || message.contains('corrupt')) {
     return (
       code: 'CORRUPT_HEADER',
-      message: 'Database header is corrupted. The file may be damaged.',
+      message: 'Could not open the file. Its header is damaged.',
       detail: detail,
     );
   }
@@ -112,14 +116,13 @@ UnlockError mapUnlockError(
           message.contains('not a'))) {
     return (
       code: 'NOT_KDBX4',
-      message:
-          'This is not a KDBX 4.x database. ManyKee requires KDBX 4 format.',
+      message: 'Could not open the file. ManyKee opens KDBX 4 files only.',
       detail: detail,
     );
   }
   return (
     code: 'PARSE_ERROR',
-    message: 'Failed to open the database.',
+    message: 'Could not open the vault.',
     detail: detail,
   );
 }

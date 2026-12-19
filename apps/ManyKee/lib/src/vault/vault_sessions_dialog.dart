@@ -4,6 +4,7 @@ import 'package:manyui/manyui.dart';
 import '../state/vault_sessions.dart';
 import 'save_password_dialog.dart';
 import 'unsaved_changes_dialog.dart';
+import 'vault_page.dart' show actionErrorMessage;
 
 Future<void> showVaultSessionsDialog(
   BuildContext context,
@@ -11,7 +12,7 @@ Future<void> showVaultSessionsDialog(
 ) {
   return showMDialog<void>(
     context,
-    semanticLabel: 'Databases',
+    semanticLabel: 'Vaults',
     builder: (BuildContext ctx) => _VaultSessionsDialog(controller: controller),
   );
 }
@@ -26,7 +27,7 @@ class _VaultSessionsDialog extends StatelessWidget {
     final theme = MTheme.of(context);
     final sessions = controller.sessions;
     return MDialogContent(
-      title: 'Databases',
+      title: 'Vaults',
       maxWidth: 460,
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -77,7 +78,7 @@ class _VaultSessionsDialog extends StatelessWidget {
             controller.openNewSession();
             Navigator.of(context).pop();
           },
-          child: const Text('Open another database'),
+          child: const Text('Open another vault'),
         ),
       ],
     );
@@ -90,7 +91,11 @@ class _VaultSessionsDialog extends StatelessWidget {
     final previousActiveId = controller.activeSessionId;
     var discardDirty = false;
     if (session.isDirty) {
-      final action = await showUnsavedChangesDialog(context);
+      final action = await showUnsavedChangesDialog(
+        context,
+        name: session.label,
+        closing: true,
+      );
       if (action == null || !context.mounted) return;
       switch (action) {
         case UnsavedChangesAction.save:
@@ -106,7 +111,8 @@ class _VaultSessionsDialog extends StatelessWidget {
             if (context.mounted) {
               showMToast(
                 context,
-                builder: (_) => Text('Could not save database: $error'),
+                builder: (_) =>
+                    Text(actionErrorMessage('save the vault', error)),
               );
             }
             return;

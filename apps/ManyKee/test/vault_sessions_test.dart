@@ -41,7 +41,7 @@ void main() {
     expect(created.first.isLocked, isFalse);
     expect(controller.sessions.map((s) => s.label), <String>[
       'first.kdbx',
-      'Locked database',
+      'Locked vault',
     ]);
     // An open, saved database shows only its path; a session without a
     // file needs nothing beyond its label.
@@ -162,21 +162,21 @@ void main() {
     );
 
     expect(find.text('first.kdbx'), findsOneWidget);
-    expect(find.text('Unlock a database'), findsNothing);
+    expect(find.text('Unlock a vault'), findsNothing);
 
     await tester.tap(find.bySemanticsLabel('Vault actions').first);
     await tester.pump();
-    await tester.tap(find.widgetWithText(MButton, 'Databases'));
+    await tester.tap(find.widgetWithText(MButton, 'Vaults'));
     await tester.pump();
-    await tester.tap(find.text('Open another database'));
+    await tester.tap(find.text('Open another vault'));
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('Unlock a database'), findsOneWidget);
+    expect(find.text('Unlock a vault'), findsOneWidget);
     expect(controller.sessions, hasLength(2));
     expect(controller.sessions.first.isLocked, isFalse);
 
-    await tester.tap(find.widgetWithText(MButton, 'Databases'));
+    await tester.tap(find.widgetWithText(MButton, 'Vaults'));
     await tester.pump();
     await tester.tap(find.text('first.kdbx'));
     await tester.pump();
@@ -184,7 +184,7 @@ void main() {
 
     expect(controller.lastFilename, 'first.kdbx');
     expect(controller.isLocked, isFalse);
-    expect(find.text('Unlock a database'), findsNothing);
+    expect(find.text('Unlock a vault'), findsNothing);
     expect(find.text('first.kdbx'), findsOneWidget);
   });
 
@@ -221,16 +221,23 @@ void main() {
       );
       await tester.pump();
 
-      await tester.tap(find.widgetWithText(MButton, 'Databases'));
+      await tester.tap(find.widgetWithText(MButton, 'Vaults'));
       await tester.pump();
-      expect(find.text('Databases'), findsWidgets);
+      expect(find.text('Vaults'), findsWidgets);
       await tester.tap(
         find.byWidgetPredicate(
           (w) => w is MIconButton && w.label == 'Close first.kdbx',
         ),
       );
       await tester.pump();
-      expect(find.text('Unsaved changes'), findsOneWidget);
+      expect(find.text("Save changes to 'first.kdbx'?"), findsOneWidget);
+      expect(
+        find.text(
+          "Save them before closing, or discard them. Discarded changes "
+          "can't be brought back.",
+        ),
+        findsOneWidget,
+      );
     }
 
     testWidgets('does not switch sessions before the user confirms', (
@@ -269,6 +276,26 @@ void main() {
         isNot(contains(backgroundId)),
       );
       expect(controller.activeSessionId, activeId);
+    });
+
+    testWidgets('a failed save says so without the raw error', (tester) async {
+      await pumpAndOpenClose(tester);
+      created.first.saveError = Exception(
+        'KeePassError(-4): Failed to save database: io',
+      );
+
+      await tester.tap(find.widgetWithText(MButton, 'Save'));
+      await tester.pump();
+      await tester.enterText(find.byType(EditableText).last, 'correct');
+      await tester.pump();
+      await tester.tap(find.widgetWithText(MButton, 'Save').last);
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('Could not save the vault.'), findsOneWidget);
+      expect(find.textContaining('KeePassError'), findsNothing);
+      expect(controller.sessions.map((s) => s.id), contains(backgroundId));
+      await tester.pump(const Duration(seconds: 10));
     });
   });
 
@@ -357,13 +384,13 @@ void main() {
     await tester.pump();
 
     expect(created.first.isLocked, isFalse);
-    expect(find.text('Unlock a database'), findsOneWidget);
+    expect(find.text('Unlock a vault'), findsOneWidget);
 
     await tester.pump(const Duration(minutes: 1));
     await tester.pump();
 
     expect(created.first.isLocked, isTrue);
     expect(controller.hasUnlockedSessions, isFalse);
-    expect(find.text('Unlock a database'), findsOneWidget);
+    expect(find.text('Unlock a vault'), findsOneWidget);
   });
 }

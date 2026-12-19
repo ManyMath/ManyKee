@@ -117,7 +117,7 @@ Matcher get _unsupportedOnWeb => throwsA(
   isA<UnsupportedError>().having(
     (e) => e.message,
     'message',
-    contains('YubiKey-protected databases is not supported on web'),
+    contains('YubiKey-protected vaults is not supported on web'),
   ),
 );
 
@@ -221,28 +221,25 @@ void main() {
   test('creating a database downloads it and opens it', () async {
     expect(state.supportsDatabaseCreation, isTrue);
     await state.createDatabaseAtPath(
-      filePath: 'NewDatabase.kdbx',
+      filePath: 'NewVault.kdbx',
       password: 'fresh-pass',
     );
 
     expect(state.errorCode, isNull);
     expect(api.createdDatabases, 1);
     expect(api.savedPasswords, <String>['fresh-pass']);
-    expect(storage.savedNames, <String>['NewDatabase.kdbx']);
+    expect(storage.savedNames, <String>['NewVault.kdbx']);
     expect(state.isLocked, isFalse);
     expect(state.isDirty, isFalse);
 
     // The saved bytes are kept, so the new vault can be unlocked again.
     await state.lock();
-    await state.unlock(password: 'fresh-pass', filename: 'NewDatabase.kdbx');
+    await state.unlock(password: 'fresh-pass', filename: 'NewVault.kdbx');
     expect(state.isLocked, isFalse);
   });
 
   test('creating a database needs a password', () async {
-    await state.createDatabaseAtPath(
-      filePath: 'NewDatabase.kdbx',
-      password: '',
-    );
+    await state.createDatabaseAtPath(filePath: 'NewVault.kdbx', password: '');
     expect(state.errorCode, 'MISSING_PASSWORD');
     expect(api.createdDatabases, 0);
     expect(storage.savedNames, isEmpty);

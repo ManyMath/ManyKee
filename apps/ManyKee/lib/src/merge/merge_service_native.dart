@@ -117,7 +117,7 @@ class _NativeMergeService implements MergeService {
     final b = _dbB;
     if (a == null || b == null) {
       throw StateError(
-        'Both databases must be opened successfully before merging.',
+        'Both vaults must be opened successfully before merging.',
       );
     }
     return _cachedResult ??= a.merge(b);
@@ -139,7 +139,7 @@ class _NativeMergeService implements MergeService {
     final a = _dbA;
     if (a == null || _dbB == null) {
       throw StateError(
-        'Both databases must be opened successfully before merging.',
+        'Both vaults must be opened successfully before merging.',
       );
     }
     if (isSourcePath(outputPath)) {
@@ -147,7 +147,7 @@ class _NativeMergeService implements MergeService {
         outputPath,
         'outputPath',
         'The merged copy must be saved to a new file, not over one of the '
-            'source databases.',
+            'source vaults.',
       );
     }
     final result = preview();

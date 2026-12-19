@@ -69,7 +69,7 @@ class MergeDatabasesPage extends HookConsumerWidget {
 
     return MScaffold(
       header: MAppHeader(
-        title: 'Merge databases',
+        title: 'Merge vaults',
         leading: MIconButton(
           icon: MIconData.chevronLeft,
           label: 'Back',
@@ -89,7 +89,7 @@ class MergeDatabasesPage extends HookConsumerWidget {
                   // of inheriting A's pre-filled path and password.
                   _MergeStep.openA => _OpenSourceStep(
                     key: const ValueKey<String>('openA'),
-                    label: 'A (your open vault)',
+                    label: 'A (this vault)',
                     description:
                         'The vault you have open, at $currentFilePath. '
                         'Enter its password again to continue.',
@@ -106,9 +106,9 @@ class MergeDatabasesPage extends HookConsumerWidget {
                     key: const ValueKey<String>('openB'),
                     label: 'B',
                     description:
-                        'Choose the other copy of this database, for '
+                        'Choose the other copy of this vault, for '
                         'example one synced from another device. Only '
-                        'copies of the same original database can be '
+                        'copies of the same original vault can be '
                         'merged.',
                     onOpened: (filePath, password) async {
                       await service.openB(
@@ -147,8 +147,8 @@ String _friendlyMessage(Object error, String filePath) {
 }
 
 const String _sourceOverwriteMessage =
-    'Choose a new file for the merged copy. It cannot overwrite database A '
-    '(your open vault) or database B.';
+    'Choose a new file for the merged copy. It cannot overwrite vault A '
+    '(the open one) or vault B.';
 
 /// Step 1 or 2: pick a file, optionally a key file, enter the password, and
 /// attempt to open it. Only calls [onOpened], which advances the wizard,
@@ -190,7 +190,7 @@ class _OpenSourceStep extends HookWidget {
       final result = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: const <String>['kdbx'],
-        dialogTitle: 'Choose database $label',
+        dialogTitle: 'Choose vault $label',
       );
       if (result != null && result.files.isNotEmpty) {
         filePath.value = result.files.single.path;
@@ -214,7 +214,7 @@ class _OpenSourceStep extends HookWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Text('Open database $label', style: theme.typography.headlineSmall),
+        Text('Open vault $label', style: theme.typography.headlineSmall),
         const SizedBox(height: 8),
         Text(
           description,
@@ -224,7 +224,7 @@ class _OpenSourceStep extends HookWidget {
         ),
         const SizedBox(height: 24),
         MField(
-          label: 'Database $label',
+          label: 'Vault $label',
           focusNode: fixedFilePath == null ? databaseFocus : null,
           enabled: !opening.value,
           child: fixedFilePath != null
@@ -248,7 +248,7 @@ class _OpenSourceStep extends HookWidget {
             focusNode: passwordFocus,
             controller: passwordController,
             obscureText: true,
-            semanticLabel: 'Master password for database $label',
+            semanticLabel: 'Master password for vault $label',
             enabled: !opening.value,
             onChanged: (value) => password.value = value,
             onSubmitted: (_) => open(),
@@ -265,7 +265,7 @@ class _OpenSourceStep extends HookWidget {
         const SizedBox(height: 24),
         MButton(
           onPressed: canOpen ? open : null,
-          child: Text(opening.value ? 'Opening…' : 'Open database $label'),
+          child: Text(opening.value ? 'Opening…' : 'Open vault $label'),
         ),
       ],
     );
@@ -306,7 +306,7 @@ class _ConfirmStep extends HookWidget {
 
     Future<void> pickOutputPath() async {
       final path = await FilePicker.platform.saveFile(
-        dialogTitle: 'Save merged database as…',
+        dialogTitle: 'Save merged vault as…',
         fileName: 'merged.kdbx',
         type: FileType.custom,
         allowedExtensions: const <String>['kdbx'],
@@ -518,7 +518,7 @@ class _DoneStep extends StatelessWidget {
         Text('Merge complete', style: theme.typography.headlineSmall),
         const SizedBox(height: 8),
         Text(
-          'The merged database was saved to:',
+          'The merged vault was saved to:',
           style: theme.typography.bodySmall.copyWith(
             color: theme.colors.mutedForeground,
           ),

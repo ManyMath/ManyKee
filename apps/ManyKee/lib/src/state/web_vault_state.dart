@@ -59,7 +59,7 @@ class WebVaultState extends ManyKeeVaultState {
     clearError();
     final bytes = dbBytes ?? _lastDbBytes;
     if (bytes == null) {
-      setError('MISSING_DATABASE', 'Choose a database file before unlocking.');
+      setError('MISSING_DATABASE', 'Choose a vault file before unlocking.');
       return;
     }
 
@@ -131,7 +131,7 @@ class WebVaultState extends ManyKeeVaultState {
     if (password.isEmpty) {
       setError(
         'MISSING_PASSWORD',
-        'Choose a master password before creating a database.',
+        'Choose a master password before creating a vault.',
       );
       return;
     }
@@ -170,7 +170,7 @@ class WebVaultState extends ManyKeeVaultState {
       resetBrowsingState();
       setErrorWithDetail(
         'CREATE_DATABASE_FAILED',
-        'Could not create the database. Try again.',
+        'Could not create the vault. Try again.',
         detail: truncateErrorDetail(e.toString()),
       );
     }
@@ -514,7 +514,7 @@ class WebVaultState extends ManyKeeVaultState {
   void _ensureSaveKeepsAllFactors() {
     if (_unlockedWithChallengeResponse) {
       throw UnsupportedError(
-        'Saving YubiKey-protected databases is not supported on web yet.',
+        'Saving YubiKey-protected vaults is not supported on web yet.',
       );
     }
   }

@@ -122,7 +122,7 @@ class EntryDetail extends HookConsumerWidget {
           constraints: const BoxConstraints(maxWidth: 360),
           child: MAlert(
             variant: MAlertVariant.destructive,
-            title: 'Entry could not be loaded',
+            title: 'Could not load this entry',
             message:
                 'The vault is still open. Retry this entry or select another one.',
             actions: <Widget>[
@@ -186,8 +186,11 @@ class EntryDetail extends HookConsumerWidget {
       showMToast(
         context,
         builder: (_) => Text(
-          '${fieldName == 'UserName' ? 'Username' : fieldName} '
-          'could not be read.',
+          'Could not read ${fieldName == 'UserName'
+              ? 'the username'
+              : fieldName == 'Password'
+              ? 'the password'
+              : fieldName}.',
         ),
         duration: const Duration(seconds: 2),
       );

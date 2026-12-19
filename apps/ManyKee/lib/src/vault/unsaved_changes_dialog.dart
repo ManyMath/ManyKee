@@ -3,17 +3,25 @@ import 'package:manyui/manyui.dart';
 
 enum UnsavedChangesAction { save, discard }
 
-/// Asks how to proceed when an operation would drop unsaved vault changes.
-Future<UnsavedChangesAction?> showUnsavedChangesDialog(BuildContext context) {
+/// Asks how to proceed when locking or closing [name] would drop its
+/// unsaved changes. [closing] says which of the two is happening.
+Future<UnsavedChangesAction?> showUnsavedChangesDialog(
+  BuildContext context, {
+  String? name,
+  bool closing = false,
+}) {
+  final title = name == null
+      ? 'Save your changes?'
+      : "Save changes to '$name'?";
   return showMDialog<UnsavedChangesAction>(
     context,
-    semanticLabel: 'Unsaved changes',
+    semanticLabel: title,
     builder: (BuildContext ctx) {
       return MDialogContent(
-        title: 'Unsaved changes',
+        title: title,
         description:
-            'Save your changes before locking, or discard them and return '
-            'to the lock screen.',
+            'Save them before ${closing ? 'closing' : 'locking'}, or '
+            'discard them. Discarded changes can\'t be brought back.',
         actions: <Widget>[
           MButton(
             variant: MButtonVariant.ghost,

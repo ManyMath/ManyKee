@@ -29,11 +29,11 @@ void main() {
 
       expect(state.isLocked, isFalse);
       await _openVaultActions(tester);
-      expect(find.text('Merge databases…'), findsOneWidget);
+      expect(find.text('Merge vaults…'), findsOneWidget);
 
       final button = tester.widget<MButton>(
         find.ancestor(
-          of: find.text('Merge databases…'),
+          of: find.text('Merge vaults…'),
           matching: find.byType(MButton),
         ),
       );
@@ -78,7 +78,7 @@ void main() {
     await _unlockVault(tester, state);
     await _openVaultActions(tester);
 
-    expect(find.text('Merge databases…'), findsNothing);
+    expect(find.text('Merge vaults…'), findsNothing);
     expect(find.text('Save a copy…'), findsOneWidget);
   });
 
@@ -166,7 +166,14 @@ void main() {
     await tester.tap(find.widgetWithText(MButton, 'Lock'));
     await tester.pump();
 
-    expect(find.text('Unsaved changes'), findsWidgets);
+    expect(find.text("Save changes to '/tmp/vault.kdbx'?"), findsWidgets);
+    expect(
+      find.text(
+        "Save them before locking, or discard them. Discarded changes "
+        "can't be brought back.",
+      ),
+      findsOneWidget,
+    );
     await tester.tap(
       find.descendant(of: find.byType(MDialog), matching: find.text('Cancel')),
     );
@@ -229,15 +236,12 @@ void main() {
     await tester.tap(find.widgetWithText(MButton, 'Discard changes'));
     await tester.pump();
 
-    expect(find.text('Discard changes?'), findsOneWidget);
+    expect(find.text("Discard changes to '/tmp/vault.kdbx'?"), findsOneWidget);
     final confirm = find.descendant(
       of: find.byType(MDialog),
       matching: find.widgetWithText(MButton, 'Discard'),
     );
-    expect(
-      tester.widget<MButton>(confirm).variant,
-      MButtonVariant.destructive,
-    );
+    expect(tester.widget<MButton>(confirm).variant, MButtonVariant.destructive);
     await tester.tap(
       find.descendant(of: find.byType(MDialog), matching: find.text('Discard')),
     );
@@ -487,7 +491,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('Password could not be read.'), findsOneWidget);
+    expect(find.text('Could not read the password.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -504,7 +508,10 @@ void main() {
         EntryPayloadKeys.tags: 'work, admin',
         'Environment': 'Production',
         'API token': '',
-        EntryPayloadKeys.protected: <String, bool>{'Password': true, 'API token': true},
+        EntryPayloadKeys.protected: <String, bool>{
+          'Password': true,
+          'API token': true,
+        },
       },
       entryFieldValues: const <String, String>{
         'Password': 'hunter2',
@@ -809,7 +816,10 @@ void main() {
       find.bySemanticsLabel('Restore the version from 2 Nov 2026, 09:05'),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Restore this version?'), findsOneWidget);
+    expect(
+      find.text('Restore the version from 2 Nov 2026, 09:05?'),
+      findsOneWidget,
+    );
     expect(
       find.text(
         'Example will go back to how it was on 2 Nov 2026, 09:05. '
@@ -905,7 +915,7 @@ void main() {
     // Adding a file with a name the entry has asks before replacing.
     await tester.tap(find.text('Add attachment'));
     await tester.pumpAndSettle();
-    expect(find.text('Replace attachment?'), findsOneWidget);
+    expect(find.text("Replace 'scan.pdf'?"), findsOneWidget);
     expect(
       find.text(
         'Example already has scan.pdf. The new file will replace it, '
@@ -1130,10 +1140,7 @@ void main() {
     });
     final state = FakeVaultState(
       initialFilePath: '/tmp/vault.kdbx',
-      entryFields: const <String, dynamic>{
-        'Title': 'Example',
-        'Account': '42',
-      },
+      entryFields: const <String, dynamic>{'Title': 'Example', 'Account': '42'},
     );
     await _unlockVault(tester, state);
     await tester.tap(find.text('Example'));
@@ -1321,7 +1328,13 @@ void main() {
     expect(find.bySemanticsLabel('Restore entry'), findsNothing);
     await tester.tap(find.bySemanticsLabel('Delete entry').last);
     await tester.pumpAndSettle();
-    expect(find.text('Example will move to the Recycle Bin.'), findsOneWidget);
+    expect(find.text("Delete 'Example'?"), findsOneWidget);
+    expect(
+      find.text(
+        'Example will move to the Recycle Bin, where you can restore it.',
+      ),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
@@ -1330,7 +1343,10 @@ void main() {
     await tester.tap(find.text('Delete group'));
     await tester.pumpAndSettle();
     expect(
-      find.text('General and everything in it will move to the Recycle Bin.'),
+      find.text(
+        'General and everything in it will move to the Recycle Bin, '
+        'where you can restore them.',
+      ),
       findsOneWidget,
     );
     await tester.tap(find.text('Cancel'));
@@ -1380,7 +1396,7 @@ void main() {
     expect(find.bySemanticsLabel('Delete entry'), findsNothing);
     await tester.tap(find.bySemanticsLabel('Delete entry for good').last);
     await tester.pumpAndSettle();
-    expect(find.text('Delete entry for good?'), findsOneWidget);
+    expect(find.text("Delete 'Deleted' for good?"), findsOneWidget);
     expect(
       find.text("Deleted will be deleted for good. This can't be undone."),
       findsOneWidget,

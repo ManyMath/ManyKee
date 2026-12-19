@@ -228,7 +228,7 @@ class _EntryFormDialogContent extends HookWidget {
           if (context.mounted) {
             showMToast(
               context,
-              builder: (_) => const Text('Password could not be revealed.'),
+              builder: (_) => const Text('Could not reveal the password.'),
               duration: const Duration(seconds: 2),
             );
           }

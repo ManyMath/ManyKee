@@ -167,8 +167,7 @@ void main() {
 
     MIconButton toggle() => tester.widget<MIconButton>(
       find.byWidgetPredicate(
-        (widget) =>
-            widget is MIconButton && widget.label.startsWith('Use '),
+        (widget) => widget is MIconButton && widget.label.startsWith('Use '),
       ),
     );
 

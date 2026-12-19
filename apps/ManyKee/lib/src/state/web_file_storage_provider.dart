@@ -81,7 +81,7 @@ class WebFileStorageProvider implements StorageProvider {
             if (!completer.isCompleted) {
               completer.completeError(
                 const StorageProviderUnavailableError(
-                  'Failed to read the selected file',
+                  'Could not read the selected file.',
                 ),
               );
             }

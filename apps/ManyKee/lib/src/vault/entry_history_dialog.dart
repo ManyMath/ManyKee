@@ -67,7 +67,7 @@ class _EntryHistoryContent extends HookWidget {
     if (snapshot.hasError) {
       body = MAlert(
         variant: MAlertVariant.destructive,
-        title: 'History could not be loaded',
+        title: 'Could not load the history',
         message: 'The entry is unchanged. Try again.',
         actions: <Widget>[
           MButton(
