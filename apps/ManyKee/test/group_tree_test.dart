@@ -59,6 +59,17 @@ void main() {
     });
   }
 
+  testWidgets('destructive group menu rows are quiet', (tester) async {
+    await tester.pumpWidget(_tree(selected: <String>[]));
+    await tester.tap(find.bySemanticsLabel('Actions for Banking').last);
+    await tester.pumpAndSettle();
+
+    MButtonVariant variant(String label) =>
+        tester.widget<MButton>(find.widgetWithText(MButton, label)).variant;
+    expect(variant('Rename group'), MButtonVariant.ghost);
+    expect(variant('Delete group'), MButtonVariant.destructiveGhost);
+  });
+
   testWidgets('group row actions are separate controls for screen readers', (
     tester,
   ) async {

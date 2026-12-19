@@ -217,10 +217,27 @@ void main() {
     await tester.pump();
 
     await _openVaultActions(tester);
+    // A menu row is quiet; only the dialog's confirm button is solid red.
+    expect(
+      tester.widget<MButton>(find.widgetWithText(MButton, 'Discard changes')),
+      isA<MButton>().having(
+        (button) => button.variant,
+        'variant',
+        MButtonVariant.destructiveGhost,
+      ),
+    );
     await tester.tap(find.widgetWithText(MButton, 'Discard changes'));
     await tester.pump();
 
     expect(find.text('Discard changes?'), findsOneWidget);
+    final confirm = find.descendant(
+      of: find.byType(MDialog),
+      matching: find.widgetWithText(MButton, 'Discard'),
+    );
+    expect(
+      tester.widget<MButton>(confirm).variant,
+      MButtonVariant.destructive,
+    );
     await tester.tap(
       find.descendant(of: find.byType(MDialog), matching: find.text('Discard')),
     );
@@ -1100,6 +1117,53 @@ void main() {
     expect(find.text('next spring'), findsOneWidget);
     expect(find.text('protected'), findsOneWidget);
     expect(find.text('Expires'), findsNothing);
+  });
+
+  testWidgets('text buttons in the detail and the form carry no icon', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    final state = FakeVaultState(
+      initialFilePath: '/tmp/vault.kdbx',
+      entryFields: const <String, dynamic>{
+        'Title': 'Example',
+        'Account': '42',
+      },
+    );
+    await _unlockVault(tester, state);
+    await tester.tap(find.text('Example'));
+    await tester.pump();
+    await tester.pump();
+
+    void expectNoIconInTextButtons() {
+      for (final button in find.byType(MButton).evaluate()) {
+        final inside = find.descendant(
+          of: find.byWidget(button.widget),
+          matching: find.byType(Text),
+        );
+        if (inside.evaluate().isEmpty) continue;
+        expect(
+          find.descendant(
+            of: find.byWidget(button.widget),
+            matching: find.byType(MIcon),
+          ),
+          findsNothing,
+          reason: tester.widget<Text>(inside.first).data,
+        );
+      }
+    }
+
+    expect(find.text('Add attachment'), findsOneWidget);
+    expectNoIconInTextButtons();
+    await tester.tap(find.bySemanticsLabel('Edit entry').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Add field'), findsOneWidget);
+    expectNoIconInTextButtons();
   });
 
   testWidgets('the entry form edits custom fields as one change', (

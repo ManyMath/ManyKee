@@ -129,18 +129,7 @@ class EntryDetail extends HookConsumerWidget {
               MButton(
                 variant: MButtonVariant.outline,
                 onPressed: () => loadAttempt.value++,
-                child: const Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    MIcon(
-                      MIconData.refresh,
-                      size: 15,
-                      excludeFromSemantics: true,
-                    ),
-                    SizedBox(width: 7),
-                    Text('Retry'),
-                  ],
-                ),
+                child: const Text('Retry'),
               ),
             ],
           ),
@@ -298,6 +287,7 @@ class EntryDetail extends HookConsumerWidget {
             if (onDeleteEntry != null)
               MIconButton(
                 icon: MIconData.trash,
+                variant: MButtonVariant.destructiveGhost,
                 label: deletesForGood
                     ? 'Delete entry for good'
                     : 'Delete entry',
@@ -657,6 +647,7 @@ class _Attachments extends StatelessWidget {
                   if (onRemove != null)
                     MIconButton(
                       icon: MIconData.trash,
+                      variant: MButtonVariant.destructiveGhost,
                       label: 'Remove ${attachment.name}',
                       size: MButtonSize.sm,
                       onPressed: () => onRemove!(attachment.name),
@@ -669,14 +660,7 @@ class _Attachments extends StatelessWidget {
               variant: MButtonVariant.outline,
               size: MButtonSize.sm,
               onPressed: onAdd,
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  MIcon(MIconData.plus, size: 14, excludeFromSemantics: true),
-                  SizedBox(width: 6),
-                  Text('Add attachment'),
-                ],
-              ),
+              child: const Text('Add attachment'),
             ),
         ],
       ),

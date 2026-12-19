@@ -6,16 +6,15 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:manyui/manyui.dart';
 import 'package:manyui_hooks/manyui_hooks.dart';
-import 'package:manyui_riverpod/manyui_riverpod.dart';
 
+import '../branding.dart';
 import '../settings/settings_page.dart';
 import '../state/recent_database.dart';
 import '../state/security_scoped_file_access.dart';
-import '../state/settings_state.dart';
 import '../state/unlock_error_mapper.dart';
 import '../state/vault_state_provider.dart';
 import '../state/vault_sessions.dart';
-import '../theme.dart';
+import '../theme_toggle_button.dart';
 import '../vault/vault_sessions_dialog.dart';
 
 /// Landing page: open a .kdbx database and unlock it.
@@ -36,6 +35,7 @@ class UnlockPage extends HookConsumerWidget {
 
     return MScaffold(
       header: MAppHeader(
+        leading: const ManyKeeMark(),
         title: 'ManyKee',
         actions: <Widget>[
           if (showSessions)
@@ -44,20 +44,12 @@ class UnlockPage extends HookConsumerWidget {
               onPressed: () => showVaultSessionsDialog(context, sessions),
               child: const Text('Databases'),
             ),
-          MIconButton(
-            icon: MIconData.settings,
-            label: 'Settings',
+          MButton(
+            variant: MButtonVariant.ghost,
             onPressed: () => showSettingsPage(context),
+            child: const Text('Settings'),
           ),
-          MIconButton(
-            icon: ref.watchMThemeMode(themeModeProvider) == MThemeMode.dark
-                ? MIconData.sun
-                : MIconData.moon,
-            label: 'Toggle theme',
-            onPressed: () => ref
-                .read(manyKeeSettingsControllerProvider)
-                .toggleLightDarkTheme(),
-          ),
+          const ThemeToggleButton(),
         ],
       ),
       body: Center(

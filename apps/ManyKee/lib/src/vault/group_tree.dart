@@ -201,89 +201,50 @@ class _GroupRow extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!_hasActions) {
-      return MTreeListTile(
-        title: Text(group.name, overflow: TextOverflow.ellipsis),
-        depth: depth,
-        selected: selected,
-        expanded: expanded,
-        semanticLabel: group.name,
-        onTap: onTap,
-        onToggle: onToggle,
-      );
-    }
-
-    // The buttons sit on top of the row, not inside it. Inside, the row's
-    // semantics hid them, so screen readers could not reach them and Flutter
-    // web sent a click on "..." to the row, which opened the group.
     final touch =
         MInputModalityScope.resolve(context, null) == MInputModality.touch;
     final buttonSize = touch ? MButtonSize.md : MButtonSize.xs;
-    final buttonEdge = touch ? 44.0 : 24.0;
     final hasMenu = _hasMenu;
-    final buttonCount = (onAddSubgroup != null ? 1 : 0) + (hasMenu ? 1 : 0);
 
-    return Stack(
-      children: <Widget>[
-        // Separate nodes, or the + button's tooltip merges into the row's
-        // name.
-        Semantics(
-          container: true,
-          child: MTreeListTile(
-            // Keep the row as tall as its buttons and the name clear of them.
-            title: Container(
-              constraints: BoxConstraints(minHeight: buttonEdge),
-              alignment: AlignmentDirectional.centerStart,
-              padding: EdgeInsetsDirectional.only(
-                end: buttonCount * buttonEdge,
-              ),
-              child: Text(group.name, overflow: TextOverflow.ellipsis),
-            ),
-            style: touch
-                ? const MListTileStyleDelta(
-                    padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  )
-                : null,
-            depth: depth,
-            selected: selected,
-            expanded: expanded,
-            semanticLabel: group.name,
-            onTap: onTap,
-            onToggle: onToggle,
-          ),
-        ),
-        PositionedDirectional(
-          top: 0,
-          bottom: 0,
-          end: 12,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              if (onAddSubgroup != null)
-                Semantics(
-                  container: true,
-                  child: MIconButton(
+    return MTreeListTile(
+      title: Text(group.name, overflow: TextOverflow.ellipsis),
+      // Keep the row as tall as its 44 px touch buttons.
+      style: touch && _hasActions
+          ? const MListTileStyleDelta(
+              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            )
+          : null,
+      depth: depth,
+      selected: selected,
+      expanded: expanded,
+      semanticLabel: group.name,
+      onTap: onTap,
+      onToggle: onToggle,
+      trailing: _hasActions
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                if (onAddSubgroup != null)
+                  MIconButton(
                     icon: MIconData.plus,
                     label: 'New subgroup in ${group.name}',
                     size: buttonSize,
                     onPressed: onAddSubgroup,
                   ),
-                ),
-              if (hasMenu)
-                _GroupOverflowButton(
-                  groupName: group.name,
-                  size: buttonSize,
-                  onRename: onRename,
-                  onMove: onMove,
-                  onDelete: onDelete,
-                  onRestore: onRestore,
-                  onDeleteForGood: onDeleteForGood,
-                  onEmpty: onEmpty,
-                ),
-            ],
-          ),
-        ),
-      ],
+                if (hasMenu)
+                  _GroupOverflowButton(
+                    groupName: group.name,
+                    size: buttonSize,
+                    onRename: onRename,
+                    onMove: onMove,
+                    onDelete: onDelete,
+                    onRestore: onRestore,
+                    onDeleteForGood: onDeleteForGood,
+                    onEmpty: onEmpty,
+                  ),
+              ],
+            )
+          : null,
     );
   }
 }
@@ -401,7 +362,9 @@ class _MenuAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MButton(
-      variant: destructive ? MButtonVariant.destructive : MButtonVariant.ghost,
+      variant: destructive
+          ? MButtonVariant.destructiveGhost
+          : MButtonVariant.ghost,
       onPressed: onPressed,
       child: Row(
         children: <Widget>[

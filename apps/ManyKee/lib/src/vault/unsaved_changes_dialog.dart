@@ -20,8 +20,9 @@ Future<UnsavedChangesAction?> showUnsavedChangesDialog(BuildContext context) {
             onPressed: () => Navigator.of(ctx).pop(),
             child: const Text('Cancel'),
           ),
+          // Save is the dialog's confirm button, so Discard stays quiet.
           MButton(
-            variant: MButtonVariant.destructive,
+            variant: MButtonVariant.destructiveOutline,
             onPressed: () =>
                 Navigator.of(ctx).pop(UnsavedChangesAction.discard),
             child: const Text('Discard'),

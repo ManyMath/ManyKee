@@ -5,15 +5,14 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:keepass_ui/keepass_ui.dart' show VaultEntry, VaultGroup;
 import 'package:manyui/manyui.dart';
-import 'package:manyui_riverpod/manyui_riverpod.dart';
 
 import '../merge/merge_page.dart';
+import '../branding.dart';
 import '../settings/settings_page.dart';
 import '../state/manykee_vault_state.dart';
-import '../state/settings_state.dart';
 import '../state/vault_state_provider.dart';
 import '../state/vault_sessions.dart';
-import '../theme.dart';
+import '../theme_toggle_button.dart';
 import 'attachment_files.dart';
 import 'confirm_dialog.dart';
 import 'entry_detail.dart';
@@ -570,6 +569,10 @@ class VaultPage extends HookConsumerWidget {
   static const double _wideBreakpoint = 1100;
   static const double _mediumBreakpoint = 680;
 
+  /// MAppHeader's default compact breakpoint. Below it the Lock and Save
+  /// buttons shrink so the header keeps to one row.
+  static const double _compactHeaderWidth = 640;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final vault = ref.watch(vaultStateProvider);
@@ -581,16 +584,36 @@ class VaultPage extends HookConsumerWidget {
     final actions = _VaultActions(context, vault);
 
     final filename = vault.lastFilename;
+    final compactHeader =
+        MediaQuery.sizeOf(context).width < _compactHeaderWidth;
     final currentFilePath = vault.lastFilePath;
 
     return MScaffold(
       header: MAppHeader(
+        leading: const ManyKeeMark(),
         title: 'ManyKee',
         subtitle: filename,
+        // Tighter gaps on phones keep the mark, name, status and actions on
+        // one row with a pointer, and the "Unsaved" badge whole. The icon
+        // buttons carry their own padding, so 2 px between them is enough.
+        spacing: compactHeader ? 8 : 12,
+        actionSpacing: compactHeader ? 2 : 8,
+        status: vault.isDirty
+            ? const MBadge(
+                variant: MBadgeVariant.secondary,
+                child: Text('Unsaved · auto-lock paused'),
+              )
+            : null,
+        compactStatus: vault.isDirty
+            ? const MBadge(
+                variant: MBadgeVariant.secondary,
+                child: Text('Unsaved'),
+              )
+            : null,
         actions: _vaultHeaderActions(
           isDirty: vault.isDirty,
           canMerge: vault.supportsDatabaseMerge && currentFilePath != null,
-          isDark: ref.watchMThemeMode(themeModeProvider) == MThemeMode.dark,
+          compact: compactHeader,
           onSave: actions.saveChanges,
           onSaveCopy: actions.saveCopyAs,
           onDiscard: actions.discardAndLock,
@@ -604,9 +627,6 @@ class VaultPage extends HookConsumerWidget {
               ? null
               : () => showVaultSessionsDialog(context, sessions),
           databaseCount: sessions?.sessionCount ?? 1,
-          onToggleTheme: () {
-            ref.read(manyKeeSettingsControllerProvider).toggleLightDarkTheme();
-          },
           onSettings: () => showSettingsPage(context),
           onLock: actions.lock,
         ),
@@ -632,29 +652,17 @@ class VaultPage extends HookConsumerWidget {
 List<Widget> _vaultHeaderActions({
   required bool isDirty,
   required bool canMerge,
-  required bool isDark,
+  required bool compact,
   required VoidCallback onSave,
   required VoidCallback onSaveCopy,
   required VoidCallback onDiscard,
   required VoidCallback? onMerge,
   required VoidCallback? onDatabases,
   required int databaseCount,
-  required VoidCallback onToggleTheme,
   required VoidCallback onSettings,
   required VoidCallback onLock,
 }) {
   return <Widget>[
-    if (isDirty)
-      const MBadge(
-        variant: MBadgeVariant.secondary,
-        child: Text('Unsaved · auto-lock paused'),
-      ),
-    if (isDirty)
-      MButton(
-        size: MButtonSize.sm,
-        onPressed: onSave,
-        child: const Text('Save changes'),
-      ),
     _VaultHeaderMenu(
       isDirty: isDirty,
       canMerge: canMerge,
@@ -663,29 +671,24 @@ List<Widget> _vaultHeaderActions({
       onDiscard: onDiscard,
       onMerge: onMerge,
       onDatabases: onDatabases,
+      onSettings: onSettings,
     ),
-    MIconButton(
-      icon: isDark ? MIconData.sun : MIconData.moon,
-      label: 'Toggle theme',
-      onPressed: onToggleTheme,
-    ),
-    MIconButton(
-      icon: MIconData.settings,
-      label: 'Settings',
-      onPressed: onSettings,
-    ),
-    MButton(
-      variant: MButtonVariant.outline,
-      onPressed: onLock,
-      child: const Row(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          MIcon(MIconData.lock, size: 15, excludeFromSemantics: true),
-          SizedBox(width: 7),
-          Text('Lock'),
-        ],
+    if (isDirty)
+      MButton(
+        size: MButtonSize.sm,
+        onPressed: onSave,
+        semanticLabel: 'Save changes',
+        child: Text(compact ? 'Save' : 'Save changes'),
       ),
-    ),
+    const ThemeToggleButton(),
+    if (compact)
+      MIconButton(icon: MIconData.lock, label: 'Lock', onPressed: onLock)
+    else
+      MButton(
+        variant: MButtonVariant.outline,
+        onPressed: onLock,
+        child: const Text('Lock'),
+      ),
   ];
 }
 
@@ -698,6 +701,7 @@ class _VaultHeaderMenu extends HookWidget {
     required this.onDiscard,
     required this.onMerge,
     required this.onDatabases,
+    required this.onSettings,
   });
 
   final bool isDirty;
@@ -707,6 +711,7 @@ class _VaultHeaderMenu extends HookWidget {
   final VoidCallback onDiscard;
   final VoidCallback? onMerge;
   final VoidCallback? onDatabases;
+  final VoidCallback onSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -743,6 +748,10 @@ class _VaultHeaderMenu extends HookWidget {
                     : 'Databases',
                 onPressed: () => run(onDatabases!),
               ),
+            _HeaderMenuAction(
+              label: 'Settings',
+              onPressed: () => run(onSettings),
+            ),
             if (isDirty)
               _HeaderMenuAction(
                 label: 'Discard changes',
@@ -775,7 +784,9 @@ class _HeaderMenuAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MButton(
-      variant: destructive ? MButtonVariant.destructive : MButtonVariant.ghost,
+      variant: destructive
+          ? MButtonVariant.destructiveGhost
+          : MButtonVariant.ghost,
       onPressed: onPressed,
       child: Row(
         children: <Widget>[

@@ -63,7 +63,9 @@ void main() {
     final state = FakeVaultState(initialFilePath: '/tmp/vault.kdbx');
     await _unlockVault(tester, state);
 
-    await tester.tap(find.bySemanticsLabel('Settings').first);
+    await tester.tap(find.bySemanticsLabel('Vault actions').first);
+    await tester.pump();
+    await tester.tap(find.widgetWithText(MButton, 'Settings'));
     await tester.pumpAndSettle();
     expect(find.text('Auto-lock after'), findsOneWidget);
 
@@ -155,6 +157,43 @@ void main() {
     }
   });
 
+  testWidgets('theme toggle shows and applies the theme it switches to', (
+    tester,
+  ) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    await tester.pumpWidget(appWith(FakeVaultState()));
+    await tester.pump();
+
+    MIconButton toggle() => tester.widget<MIconButton>(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is MIconButton && widget.label.startsWith('Use '),
+      ),
+    );
+
+    // The preference is "system" and the system is dark, so the app is
+    // already dark: the toggle offers light.
+    expect(toggle().icon, MIconData.sun);
+    expect(toggle().label, 'Use light theme');
+
+    await tester.tap(find.bySemanticsLabel('Use light theme').first);
+    await tester.pump();
+    await tester.pump();
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString('manykee.settings.themeMode'), 'light');
+    expect(toggle().icon, MIconData.moon);
+    expect(toggle().label, 'Use dark theme');
+
+    await tester.tap(find.bySemanticsLabel('Use dark theme').first);
+    await tester.pump();
+    await tester.pump();
+
+    expect(prefs.getString('manykee.settings.themeMode'), 'dark');
+    expect(toggle().icon, MIconData.sun);
+  });
+
   testWidgets('unsupported screen protection is stated once, without a badge', (
     tester,
   ) async {
@@ -162,7 +201,7 @@ void main() {
     try {
       await tester.pumpWidget(appWith(FakeVaultState()));
       await tester.pump();
-      await tester.tap(find.bySemanticsLabel('Settings').first);
+      await tester.tap(find.widgetWithText(MButton, 'Settings'));
       await tester.pumpAndSettle();
 
       expect(

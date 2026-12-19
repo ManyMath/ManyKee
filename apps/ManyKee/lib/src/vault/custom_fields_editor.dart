@@ -197,14 +197,7 @@ class CustomFieldsEditor extends StatelessWidget {
             variant: MButtonVariant.outline,
             size: MButtonSize.sm,
             onPressed: onAdd,
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                MIcon(MIconData.plus, size: 14, excludeFromSemantics: true),
-                SizedBox(width: 6),
-                Text('Add field'),
-              ],
-            ),
+            child: const Text('Add field'),
           ),
         ),
       ],
@@ -362,7 +355,7 @@ class _CustomFieldRow extends HookWidget {
                 ),
               ),
               MButton(
-                variant: MButtonVariant.ghost,
+                variant: MButtonVariant.destructiveGhost,
                 size: MButtonSize.sm,
                 onPressed: onRemove,
                 semanticLabel: 'Remove $label',

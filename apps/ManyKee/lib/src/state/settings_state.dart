@@ -164,12 +164,12 @@ class ManyKeeSettingsController {
     _set((settings) => settings.copyWith(themePreference: preference));
   }
 
-  void toggleLightDarkTheme() {
-    final current = _ref.read(manyKeeSettingsProvider).themePreference;
+  /// Switches away from the theme on screen. [isDark] is the resolved
+  /// brightness, so a "system" preference that currently shows dark goes to
+  /// light instead of to an identical-looking explicit dark.
+  void toggleLightDarkTheme({required bool isDark}) {
     setThemePreference(
-      current == ManyKeeThemePreference.dark
-          ? ManyKeeThemePreference.light
-          : ManyKeeThemePreference.dark,
+      isDark ? ManyKeeThemePreference.light : ManyKeeThemePreference.dark,
     );
   }
 

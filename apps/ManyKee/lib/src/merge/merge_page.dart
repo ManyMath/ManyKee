@@ -70,22 +70,10 @@ class MergeDatabasesPage extends HookConsumerWidget {
     return MScaffold(
       header: MAppHeader(
         title: 'Merge databases',
-        leading: MButton(
-          variant: MButtonVariant.ghost,
+        leading: MIconButton(
+          icon: MIconData.chevronLeft,
+          label: 'Back',
           onPressed: () => Navigator.of(context).maybePop(),
-          semanticLabel: 'Back',
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              MIcon(
-                MIconData.chevronLeft,
-                size: 14,
-                excludeFromSemantics: true,
-              ),
-              const SizedBox(width: 4),
-              const Text('Back'),
-            ],
-          ),
         ),
       ),
       body: Center(
