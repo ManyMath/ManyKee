@@ -6,6 +6,8 @@ import 'package:keepass_ui/keepass_ui.dart' show ClipboardManager;
 import 'package:manyui/manyui.dart';
 import 'package:manyui_riverpod/manyui_riverpod.dart';
 
+import 'engine_failure.dart';
+import 'reload_page.dart';
 import 'state/recent_database.dart';
 import 'state/manykee_vault_state.dart';
 import 'state/security_scoped_file_access.dart';
@@ -18,7 +20,17 @@ import 'unlock/unlock_page.dart';
 import 'vault/vault_page.dart';
 
 class ManyKeeApp extends ConsumerStatefulWidget {
-  const ManyKeeApp({super.key});
+  const ManyKeeApp({
+    this.engineTimeout = engineStartTimeout,
+    this.onReload = reloadPage,
+    super.key,
+  });
+
+  /// How long the KeePass engine has to start before the app gives up.
+  final Duration engineTimeout;
+
+  /// Reloads the page from the engine failure screen.
+  final VoidCallback onReload;
 
   @override
   ConsumerState<ManyKeeApp> createState() => _ManyKeeAppState();
@@ -32,12 +44,25 @@ class _ManyKeeAppState extends ConsumerState<ManyKeeApp>
   bool? _appliedDirtyState;
   bool? _appliedScreenProtectionState;
   late final SecurityScopedFileAccess _securityScopedFileAccess;
+  bool _engineFailed = false;
 
   @override
   void initState() {
     super.initState();
     _securityScopedFileAccess = ref.read(securityScopedFileAccessProvider);
     WidgetsBinding.instance.addObserver(this);
+    unawaited(_startEngine());
+  }
+
+  Future<void> _startEngine() async {
+    try {
+      await ref
+          .read(vaultStateProvider)
+          .startEngine()
+          .timeout(widget.engineTimeout);
+    } catch (_) {
+      if (mounted) setState(() => _engineFailed = true);
+    }
   }
 
   @override
@@ -98,7 +123,11 @@ class _ManyKeeAppState extends ConsumerState<ManyKeeApp>
           child: child ?? const SizedBox.shrink(),
         ),
       ),
-      home: vault.isLocked ? const UnlockPage() : const VaultPage(),
+      home: _engineFailed
+          ? EngineFailureScreen(onReload: widget.onReload)
+          : vault.isLocked
+          ? const UnlockPage()
+          : const VaultPage(),
     );
   }
 

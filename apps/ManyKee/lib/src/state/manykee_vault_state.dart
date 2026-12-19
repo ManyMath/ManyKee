@@ -22,6 +22,11 @@ abstract class ManyKeeVaultState extends VaultState {
   /// Whether the app can safely merge another database on this target.
   bool get supportsDatabaseMerge => false;
 
+  /// Starts the KeePass engine ahead of the first unlock, so a build that
+  /// cannot load it says so at once. Completes when the engine answers.
+  /// Native builds load it on first use and need nothing here.
+  Future<void> startEngine() async {}
+
   /// Raw error text behind the friendly [errorMessage], if any, for a muted
   /// detail line on the unlock page. Set via [setErrorWithDetail] on unlock
   /// failure; cleared with [clearError].

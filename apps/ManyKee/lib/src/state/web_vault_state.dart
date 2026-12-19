@@ -48,6 +48,9 @@ class WebVaultState extends ManyKeeVaultState {
   Stream<int> get progress => _api.progress;
 
   @override
+  Future<void> startEngine() => _api.init();
+
+  @override
   Future<void> unlock({
     Uint8List? dbBytes,
     String? filePath,

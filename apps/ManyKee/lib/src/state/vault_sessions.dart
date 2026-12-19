@@ -86,6 +86,9 @@ class VaultSessionsController extends ManyKeeVaultState {
   @override
   bool get supportsDatabaseMerge => activeVault.supportsDatabaseMerge;
 
+  @override
+  Future<void> startEngine() => activeVault.startEngine();
+
   String get activeSessionId => _activeSessionId;
 
   void openNewSession() {
