@@ -16,6 +16,7 @@ class EntryDetail extends HookConsumerWidget {
     required this.entry,
     required this.sessionIdentity,
     this.onEditEntry,
+    this.onShowHistory,
     this.onMoveEntry,
     this.onRestoreEntry,
     this.onDeleteEntry,
@@ -26,6 +27,7 @@ class EntryDetail extends HookConsumerWidget {
   final VaultEntry entry;
   final Object sessionIdentity;
   final VoidCallback? onEditEntry;
+  final VoidCallback? onShowHistory;
   final VoidCallback? onMoveEntry;
 
   /// Moves the entry out of the Recycle Bin. Set only for entries in it.
@@ -262,6 +264,12 @@ class EntryDetail extends HookConsumerWidget {
                 icon: MIconData.edit,
                 label: 'Edit entry',
                 onPressed: onEditEntry,
+              ),
+            if (onShowHistory != null)
+              MIconButton(
+                icon: MIconData.clock,
+                label: 'Entry history',
+                onPressed: onShowHistory,
               ),
             // A word, not an icon: the restore glyph reads as a window
             // control.

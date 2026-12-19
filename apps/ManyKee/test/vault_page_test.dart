@@ -756,6 +756,79 @@ void main() {
     expect(find.text(saved), findsNothing);
   });
 
+  testWidgets('history lists versions and restores one after asking', (
+    tester,
+  ) async {
+    final state = FakeVaultState(initialFilePath: '/tmp/vault.kdbx')
+      ..history = <EntryVersion>[
+        EntryVersion(
+          index: 0,
+          modified: DateTime(2026, 12, 8, 10, 21),
+          title: 'Example',
+          username: 'alice',
+          changed: const <String>['UserName', 'PIN'],
+        ),
+        EntryVersion(
+          index: 1,
+          modified: DateTime(2026, 11, 2, 9, 5),
+          title: 'Old example',
+          username: '',
+          changed: const <String>['Title'],
+        ),
+      ];
+    await _unlockVault(tester, state);
+    await tester.tap(find.text('Example'));
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Entry history').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('8 Dec 2026, 10:21'), findsOneWidget);
+    expect(find.text('Changed after this: Username, PIN'), findsOneWidget);
+    expect(find.text('Old example'), findsOneWidget);
+    await tester.tap(
+      find.bySemanticsLabel('Restore the version from 2 Nov 2026, 09:05'),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Restore this version?'), findsOneWidget);
+    expect(
+      find.text(
+        'Example will go back to how it was on 2 Nov 2026, 09:05. '
+        'The current values stay in its history.',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.widgetWithText(MButton, 'Restore'));
+    await tester.pumpAndSettle();
+
+    expect(state.calls, <String>['restore version 1 of e1']);
+    expect(
+      find.text('Restored the version from 2 Nov 2026, 09:05.'),
+      findsOneWidget,
+    );
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('history says when there is nothing yet', (tester) async {
+    final state = FakeVaultState(initialFilePath: '/tmp/vault.kdbx');
+    await _unlockVault(tester, state);
+    await tester.tap(find.text('Example'));
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Entry history').last);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text(
+        'No earlier versions yet. Each change keeps the version before it.',
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+    expect(state.calls, isEmpty);
+  });
+
   testWidgets('expiry and attachments are not shown as custom fields', (
     tester,
   ) async {

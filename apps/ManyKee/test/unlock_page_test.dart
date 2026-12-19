@@ -370,6 +370,15 @@ class FakeVaultState extends ManyKeeVaultState {
   @override
   Future<void> emptyRecycleBin() => _record('empty');
 
+  List<EntryVersion> history = const <EntryVersion>[];
+
+  @override
+  Future<List<EntryVersion>> entryHistory(String entryUuid) async => history;
+
+  @override
+  Future<void> restoreEntryVersion(String entryUuid, int index) =>
+      _record('restore version $index of $entryUuid');
+
   @override
   Future<int> countEntries(String groupUuid) async =>
       entryCounts[groupUuid] ?? 0;

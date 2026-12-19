@@ -17,6 +17,7 @@ import '../theme.dart';
 import 'confirm_dialog.dart';
 import 'entry_detail.dart';
 import 'entry_form_dialog.dart';
+import 'entry_history_dialog.dart';
 import 'entry_list.dart';
 import 'group_name_dialog.dart';
 import 'group_tree.dart';
@@ -210,6 +211,38 @@ class _VaultActions {
       await vault.changeEntry(entry.uuid, result.toChanges());
     } catch (error) {
       if (context.mounted) _showActionError(context, error, 'save the entry');
+    }
+  }
+
+  Future<void> showHistory() async {
+    final entry = vault.selectedEntry;
+    if (entry == null) return;
+    final version = await showEntryHistoryDialog(
+      context,
+      entryName: _entryName(entry),
+      loadVersions: () => vault.entryHistory(entry.uuid),
+    );
+    if (version == null || !context.mounted) return;
+    final when = formatVersionTime(version.modified);
+    final confirmed = await showMConfirmDialog(
+      context,
+      title: 'Restore this version?',
+      message:
+          '${_entryName(entry)} will go back to how it was on $when. '
+          'The current values stay in its history.',
+      confirmLabel: 'Restore',
+      maxWidth: 360,
+    );
+    if (!confirmed) return;
+    try {
+      await vault.restoreEntryVersion(entry.uuid, version.index);
+      if (context.mounted) {
+        _showDone(context, 'Restored the version from $when.');
+      }
+    } catch (error) {
+      if (context.mounted) {
+        _showActionError(context, error, 'restore the version');
+      }
     }
   }
 
@@ -795,6 +828,7 @@ Widget _entryDetail(
     entry: entry,
     sessionIdentity: _sessionIdentity(vault),
     onEditEntry: actions.editEntry,
+    onShowHistory: actions.showHistory,
     onMoveEntry: actions.moveEntry,
     onRestoreEntry: inBin ? actions.restoreEntry : null,
     onDeleteEntry: actions.deleteEntry,
