@@ -91,8 +91,6 @@ class SettingsPage extends ConsumerWidget {
                   ),
                   _SettingRow(
                     title: 'Clipboard auto-clear',
-                    description:
-                        'Choose how long copied secrets remain on the clipboard.',
                     trailing: _Select<int>(
                       key: ValueKey<int>(settings.clipboardAutoClearSeconds),
                       value: settings.clipboardAutoClearSeconds,
@@ -129,8 +127,6 @@ class SettingsPage extends ConsumerWidget {
                 children: <Widget>[
                   _SettingRow(
                     title: 'Theme',
-                    description:
-                        'Follow the system theme or choose a light or dark theme.',
                     trailing: _Select<ManyKeeThemePreference>(
                       key: ValueKey<ManyKeeThemePreference>(
                         settings.themePreference,
@@ -189,12 +185,12 @@ class _Section extends StatelessWidget {
 class _SettingRow extends StatelessWidget {
   const _SettingRow({
     required this.title,
-    required this.description,
     required this.trailing,
+    this.description,
   });
 
   final String title;
-  final String description;
+  final String? description;
   final Widget? trailing;
 
   @override

@@ -55,13 +55,11 @@ class EntryList extends HookWidget {
                 title: searching
                     ? searchIndexReady
                           ? 'No matching entries'
-                          : 'Indexing vault'
+                          : 'Searching…'
                     : 'No entries here yet',
-                description: searching
-                    ? searchIndexReady
-                          ? 'Try a different title, username, or URL.'
-                          : 'Search results will appear when indexing finishes.'
-                    : 'Create an entry to store a login or secure note.',
+                description: searching && searchIndexReady
+                    ? 'Try a different title, username, or URL.'
+                    : null,
               ),
             ),
           )

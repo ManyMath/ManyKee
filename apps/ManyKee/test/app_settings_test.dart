@@ -214,6 +214,25 @@ void main() {
     }
   });
 
+  testWidgets('settings with a self-explaining control carry no hint', (
+    tester,
+  ) async {
+    await tester.pumpWidget(appWith(FakeVaultState()));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(MButton, 'Settings'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Clipboard auto-clear'), findsOneWidget);
+    expect(find.text('Theme'), findsOneWidget);
+    expect(find.textContaining('Choose how long'), findsNothing);
+    expect(find.textContaining('Follow the system theme'), findsNothing);
+    // A hint that says more than its control stays.
+    expect(
+      find.text('Lock the open vault after a period without activity.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('screen protection stays off when disabled', (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
     SharedPreferences.setMockInitialValues(<String, Object>{
