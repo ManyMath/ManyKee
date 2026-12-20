@@ -14,11 +14,19 @@ const _pathB = '/vaults/b.kdbx';
 const _openAButton = 'Open vault A (this vault)';
 
 class _FakeMergeService implements MergeService {
+  _FakeMergeService({this.savesByDownload = false});
+
   static const acceptedPassword = 'correct';
+
+  @override
+  final bool savesByDownload;
 
   String? openedA;
   String? openedB;
+  Uint8List? bytesA;
+  Uint8List? bytesB;
   String? savedTo;
+  Object? saveError;
 
   @override
   bool get bothOpen => openedA != null && openedB != null;
@@ -27,26 +35,32 @@ class _FakeMergeService implements MergeService {
   Future<void> openA({
     required String filePath,
     required String password,
+    Uint8List? bytes,
   }) async {
     if (password != acceptedPassword) {
       throw Exception('invalid credentials or corrupt database');
     }
     openedA = filePath;
+    bytesA = bytes;
   }
 
   @override
   Future<void> openB({
     required String filePath,
     required String password,
+    Uint8List? bytes,
   }) async {
     if (password != acceptedPassword) {
       throw Exception('invalid credentials or corrupt database');
     }
     openedB = filePath;
+    bytesB = bytes;
   }
 
   @override
-  MergeResult preview() => MergeResult(
+  Future<MergeResult> preview() async => _result();
+
+  MergeResult _result() => MergeResult(
     entriesAdded: 0,
     entriesUpdated: 0,
     entriesDeleted: 0,
@@ -65,15 +79,17 @@ class _FakeMergeService implements MergeService {
   bool isSourcePath(String path) => path == openedA || path == openedB;
 
   @override
-  MergeServiceResult saveMergedCopy({
+  Future<MergeServiceResult> saveMergedCopy({
     required String outputPath,
     required String outputPassword,
-  }) {
+  }) async {
     if (isSourcePath(outputPath)) {
       throw ArgumentError.value(outputPath, 'outputPath');
     }
+    final error = saveError;
+    if (error != null) throw error;
     savedTo = outputPath;
-    return MergeServiceResult(mergeResult: preview(), outputPath: outputPath);
+    return MergeServiceResult(mergeResult: _result(), outputPath: outputPath);
   }
 
   @override
@@ -81,10 +97,12 @@ class _FakeMergeService implements MergeService {
 }
 
 class _FakeFilePicker extends FilePicker {
-  _FakeFilePicker({this.pickPath, this.savePath});
+  _FakeFilePicker({this.pickPath, this.savePath, this.pickBytes});
 
   final String? pickPath;
   final String? savePath;
+  final Uint8List? pickBytes;
+  int saveFileCalls = 0;
 
   @override
   Future<FilePickerResult?> pickFiles({
@@ -104,7 +122,12 @@ class _FakeFilePicker extends FilePicker {
     final path = pickPath;
     if (path == null) return null;
     return FilePickerResult(<PlatformFile>[
-      PlatformFile(path: path, name: path.split('/').last, size: 0),
+      PlatformFile(
+        path: path,
+        name: path.split('/').last,
+        size: pickBytes?.length ?? 0,
+        bytes: pickBytes,
+      ),
     ]);
   }
 
@@ -118,17 +141,19 @@ class _FakeFilePicker extends FilePicker {
     Uint8List? bytes,
     bool lockParentWindow = false,
   }) async {
+    saveFileCalls++;
     return savePath;
   }
 }
 
-Widget _harness(MergeService service) {
+Widget _harness(MergeService service, {Uint8List? bytesA}) {
   return ProviderScope(
     child: MWidgetsApp(
       theme: manyKeeLightTheme,
       debugShowCheckedModeBanner: false,
       home: MergeDatabasesPage(
         currentFilePath: _pathA,
+        currentFileBytes: bytesA,
         createService: () => service,
       ),
     ),
@@ -153,9 +178,10 @@ Future<void> _enterPasswordAndOpen(
 
 Future<void> _reachConfirmStep(
   WidgetTester tester,
-  _FakeMergeService service,
-) async {
-  await tester.pumpWidget(_harness(service));
+  _FakeMergeService service, {
+  Uint8List? bytesA,
+}) async {
+  await tester.pumpWidget(_harness(service, bytesA: bytesA));
   await _enterPasswordAndOpen(tester, 'correct', _openAButton);
   expect(service.openedA, _pathA);
 
@@ -166,6 +192,22 @@ Future<void> _reachConfirmStep(
   await _enterPasswordAndOpen(tester, 'correct', 'Open vault B');
   expect(service.openedB, _pathB);
   expect(find.text('Review merge'), findsOneWidget);
+  await tester.pump();
+}
+
+Future<void> _enterOutputPasswordAndConfirm(
+  WidgetTester tester, {
+  String button = 'Save merged copy',
+}) async {
+  await tester.tap(find.byType(MTextField));
+  await tester.pump();
+  await tester.enterText(find.byType(EditableText), 'new-password');
+  await tester.pump();
+  await tester.ensureVisible(find.widgetWithText(MButton, button));
+  await tester.pump();
+  await tester.tap(find.widgetWithText(MButton, button));
+  await tester.pump();
+  await tester.pump();
 }
 
 void main() {
@@ -226,6 +268,57 @@ void main() {
     expect(find.text('Choose destination…'), findsOneWidget);
   });
 
+  testWidgets('a failed save says so without the raw error', (tester) async {
+    FilePicker.platform = _FakeFilePicker(
+      pickPath: _pathB,
+      savePath: '/vaults/merged.kdbx',
+    );
+    final service = _FakeMergeService()
+      ..saveError = Exception('KeePassError(-4): Failed to save database: io');
+    await _reachConfirmStep(tester, service);
+    await tester.ensureVisible(
+      find.widgetWithText(MButton, 'Choose destination…'),
+    );
+    await tester.pump();
+    await tester.tap(find.widgetWithText(MButton, 'Choose destination…'));
+    await tester.pump();
+    await _enterOutputPasswordAndConfirm(tester);
+
+    expect(find.text('Could not save the merged copy.'), findsOneWidget);
+    expect(find.textContaining('KeePassError'), findsNothing);
+    expect(find.text('Merge complete'), findsNothing);
+  });
+
+  testWidgets('in the browser, merges picked bytes and downloads the copy', (
+    tester,
+  ) async {
+    final bytesA = Uint8List.fromList(<int>[1, 2, 3]);
+    final bytesB = Uint8List.fromList(<int>[4, 5, 6]);
+    final picker = _FakeFilePicker(pickPath: _pathB, pickBytes: bytesB);
+    FilePicker.platform = picker;
+    final service = _FakeMergeService(savesByDownload: true);
+    await _reachConfirmStep(tester, service, bytesA: bytesA);
+
+    expect(service.bytesA, bytesA);
+    expect(service.bytesB, bytesB);
+    expect(find.text('Choose destination…'), findsNothing);
+    expect(
+      find.text('The merged copy downloads as merged.kdbx.'),
+      findsOneWidget,
+    );
+
+    expect(find.text('Nothing has been saved yet.'), findsOneWidget);
+    await _enterOutputPasswordAndConfirm(
+      tester,
+      button: 'Download merged copy',
+    );
+
+    expect(picker.saveFileCalls, 0);
+    expect(service.savedTo, 'merged.kdbx');
+    expect(find.text('Merge complete'), findsOneWidget);
+    expect(find.text('The merged vault was downloaded as:'), findsOneWidget);
+  });
+
   testWidgets('saves the merged copy to a new file', (tester) async {
     FilePicker.platform = _FakeFilePicker(
       pickPath: _pathB,
@@ -247,10 +340,10 @@ void main() {
     await tester.enterText(find.byType(EditableText), 'new-password');
     await tester.pump();
     await tester.ensureVisible(
-      find.widgetWithText(MButton, 'Confirm & save merge'),
+      find.widgetWithText(MButton, 'Save merged copy'),
     );
     await tester.pump();
-    await tester.tap(find.widgetWithText(MButton, 'Confirm & save merge'));
+    await tester.tap(find.widgetWithText(MButton, 'Save merged copy'));
     await tester.pump();
     await tester.pump();
 

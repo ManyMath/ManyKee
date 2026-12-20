@@ -26,7 +26,10 @@ void main() {
       await service.openA(filePath: pathA, password: 'hunter2');
       await service.openB(filePath: pathB, password: 'hunter2');
       final out = '${dir.path}/merged.kdbx';
-      service.saveMergedCopy(outputPath: out, outputPassword: 'merged-pass');
+      await service.saveMergedCopy(
+        outputPath: out,
+        outputPassword: 'merged-pass',
+      );
 
       expect((await File(out).readAsBytes()).sublist(8, 12), <int>[0, 0, 4, 0]);
       expect(await File(pathA).readAsBytes(), beforeA);

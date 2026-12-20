@@ -201,6 +201,9 @@ class VaultSessionsController extends ManyKeeVaultState {
   bool get reunlockNeedsKeyFile => activeVault.reunlockNeedsKeyFile;
 
   @override
+  Uint8List? get lastFileBytes => activeVault.lastFileBytes;
+
+  @override
   Stream<int> get progress => activeVault.progress;
 
   @override

@@ -37,6 +37,12 @@ class WebVaultState extends ManyKeeVaultState {
   Uint8List? get lastDbBytes => _lastDbBytes;
 
   @override
+  Uint8List? get lastFileBytes => _lastDbBytes;
+
+  @override
+  bool get supportsDatabaseMerge => true;
+
+  @override
   String? get lastFilePath => _lastFilePath;
 
   @override

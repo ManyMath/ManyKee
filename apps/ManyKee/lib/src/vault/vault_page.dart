@@ -659,6 +659,7 @@ class VaultPage extends HookConsumerWidget {
               : () => showMergeDatabasesPage(
                   context,
                   currentFilePath: currentFilePath,
+                  currentFileBytes: vault.lastFileBytes,
                 ),
           onDatabases: sessions == null
               ? null

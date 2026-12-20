@@ -1,4 +1,7 @@
+import 'dart:typed_data';
+
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -16,18 +19,26 @@ import 'merge_service.dart';
 /// its own independent password entry, not silently trusted), and only
 /// prompts the user to pick database B (a divergent copy of the same
 /// database, e.g. synced from another device, see `preview()`'s
-/// doc comment on what the Rust merge engine supports).
+/// doc comment on what the Rust merge engine supports). In the browser,
+/// where there are no file paths, [currentFileBytes] are the open vault's
+/// file as it was picked or last saved.
 Future<void> showMergeDatabasesPage(
   BuildContext context, {
   required String currentFilePath,
+  Uint8List? currentFileBytes,
 }) {
   return Navigator.of(context).push(
     PageRouteBuilder<void>(
-      pageBuilder: (context, _, __) =>
-          MergeDatabasesPage(currentFilePath: currentFilePath),
+      pageBuilder: (context, _, __) => MergeDatabasesPage(
+        currentFilePath: currentFilePath,
+        currentFileBytes: currentFileBytes,
+      ),
     ),
   );
 }
+
+/// The name a merged copy is downloaded under in the browser.
+const String mergedDownloadName = 'merged.kdbx';
 
 enum _MergeStep { openA, openB, confirm, done }
 
@@ -44,16 +55,21 @@ enum _MergeStep { openA, openB, confirm, done }
 ///     from the `MergeResult` the Rust layer returns) and require explicit
 ///     confirmation.
 ///  4. Only then merge and write the result, to a *new* file the user
-///     picks, since `saveDatabase`/in-place editing isn't implemented yet
-///     (see `ManyKeeVaultState`).
+///     picks, or in the browser to a new download, so neither source is
+///     ever overwritten.
 class MergeDatabasesPage extends HookConsumerWidget {
   const MergeDatabasesPage({
     super.key,
     required this.currentFilePath,
+    this.currentFileBytes,
     this.createService = createMergeService,
   });
 
   final String currentFilePath;
+
+  /// The open vault's file contents, used where [MergeService.savesByDownload]
+  /// says there are no paths to read from.
+  final Uint8List? currentFileBytes;
 
   /// Builds the [MergeService] this page drives; defaults to the platform
   /// adapter. Overridable so widget tests can substitute a fake.
@@ -94,10 +110,12 @@ class MergeDatabasesPage extends HookConsumerWidget {
                         'The vault you have open, at $currentFilePath. '
                         'Enter its password again to continue.',
                     fixedFilePath: currentFilePath,
-                    onOpened: (filePath, password) async {
+                    fixedBytes: currentFileBytes,
+                    onOpened: (filePath, password, bytes) async {
                       await service.openA(
                         filePath: filePath,
                         password: password,
+                        bytes: bytes,
                       );
                       step.value = _MergeStep.openB;
                     },
@@ -110,10 +128,11 @@ class MergeDatabasesPage extends HookConsumerWidget {
                         'example one synced from another device. Only '
                         'copies of the same original vault can be '
                         'merged.',
-                    onOpened: (filePath, password) async {
+                    onOpened: (filePath, password, bytes) async {
                       await service.openB(
                         filePath: filePath,
                         password: password,
+                        bytes: bytes,
                       );
                       step.value = _MergeStep.confirm;
                     },
@@ -126,7 +145,10 @@ class MergeDatabasesPage extends HookConsumerWidget {
                       step.value = _MergeStep.done;
                     },
                   ),
-                  _MergeStep.done => _DoneStep(result: mergeResult.value!),
+                  _MergeStep.done => _DoneStep(
+                    result: mergeResult.value!,
+                    downloaded: service.savesByDownload,
+                  ),
                 },
               ),
             ),
@@ -161,21 +183,34 @@ class _OpenSourceStep extends HookWidget {
     required this.description,
     required this.onOpened,
     this.fixedFilePath,
+    this.fixedBytes,
   });
 
   final String label;
   final String description;
-  final Future<void> Function(String filePath, String password) onOpened;
+
+  /// Gets the file's path (in the browser, its name) and, where the
+  /// platform has them instead of a path, its bytes.
+  final Future<void> Function(
+    String filePath,
+    String password,
+    Uint8List? bytes,
+  )
+  onOpened;
 
   /// When set, this step uses this exact file (no picker shown), used for
   /// database A, which is always the currently-open vault's own file.
   final String? fixedFilePath;
+
+  /// The contents of [fixedFilePath], in the browser.
+  final Uint8List? fixedBytes;
 
   @override
   Widget build(BuildContext context) {
     final theme = MTheme.of(context);
     final filePath = useState<String?>(fixedFilePath);
     final filename = useState<String?>(fixedFilePath);
+    final fileBytes = useState<Uint8List?>(fixedBytes);
     final password = useState('');
     final passwordController = useMController<String>('');
     final opening = useState(false);
@@ -191,10 +226,14 @@ class _OpenSourceStep extends HookWidget {
         type: FileType.custom,
         allowedExtensions: const <String>['kdbx'],
         dialogTitle: 'Choose vault $label',
+        // The browser gives no paths, only the file's contents.
+        withData: kIsWeb,
       );
       if (result != null && result.files.isNotEmpty) {
-        filePath.value = result.files.single.path;
-        filename.value = result.files.single.name;
+        final file = result.files.single;
+        filePath.value = kIsWeb ? file.name : file.path;
+        filename.value = file.name;
+        fileBytes.value = file.bytes;
       }
     }
 
@@ -203,7 +242,11 @@ class _OpenSourceStep extends HookWidget {
       opening.value = true;
       error.value = null;
       try {
-        await onOpened(filePath.value!, passwordController.value);
+        await onOpened(
+          filePath.value!,
+          passwordController.value,
+          fileBytes.value,
+        );
       } catch (e) {
         error.value = _friendlyMessage(e, filePath.value!);
       }
@@ -289,9 +332,13 @@ class _ConfirmStep extends HookWidget {
   @override
   Widget build(BuildContext context) {
     final theme = MTheme.of(context);
-    final preview = useMemoized(service.preview);
+    final previewFuture = useMemoized(service.preview);
+    final previewSnapshot = useFuture(previewFuture);
+    final preview = previewSnapshot.data;
+    final previewFailed = previewSnapshot.hasError;
+    final downloads = service.savesByDownload;
 
-    final outputPath = useState<String?>(null);
+    final outputPath = useState<String?>(downloads ? mergedDownloadName : null);
     final outputPassword = useState('');
     final outputPasswordController = useMController<String>('');
     final saving = useState(false);
@@ -300,6 +347,7 @@ class _ConfirmStep extends HookWidget {
     final outputPasswordFocus = useFocusNode();
 
     final canSave =
+        preview != null &&
         outputPath.value != null &&
         outputPassword.value.isNotEmpty &&
         !saving.value;
@@ -327,7 +375,7 @@ class _ConfirmStep extends HookWidget {
       saving.value = true;
       error.value = null;
       try {
-        final result = service.saveMergedCopy(
+        final result = await service.saveMergedCopy(
           outputPath: outputPath.value!,
           outputPassword: outputPasswordController.value,
         );
@@ -337,10 +385,10 @@ class _ConfirmStep extends HookWidget {
         // source files; `isSourcePath` is also checked at pick time.
         outputPath.value = null;
         error.value = _sourceOverwriteMessage;
-      } catch (e) {
-        error.value = e.toString();
+      } catch (_) {
+        error.value = 'Could not save the merged copy.';
       }
-      saving.value = false;
+      if (context.mounted) saving.value = false;
     }
 
     return Column(
@@ -350,29 +398,42 @@ class _ConfirmStep extends HookWidget {
         Text('Review merge', style: theme.typography.headlineSmall),
         const SizedBox(height: 8),
         Text(
-          'Nothing has been saved yet. Review the changes, then choose '
-          'where to save the merged copy.',
+          'Nothing has been saved yet.',
           style: theme.typography.bodySmall.copyWith(
             color: theme.colors.mutedForeground,
           ),
         ),
         const SizedBox(height: 20),
-        _MergePreviewCard(preview: preview),
+        if (preview != null)
+          _MergePreviewCard(preview: preview)
+        else if (previewFailed)
+          const MAlert(
+            variant: MAlertVariant.destructive,
+            message: 'Could not compare the vaults.',
+          )
+        else
+          const MProgress.indeterminate(semanticLabel: 'Comparing'),
         const SizedBox(height: 20),
-        MField(
-          label: 'Save merged copy as',
-          focusNode: outputPathFocus,
-          enabled: !saving.value,
-          child: MButton(
+        if (downloads)
+          Text(
+            'The merged copy downloads as $mergedDownloadName.',
+            style: theme.typography.bodySmall,
+          )
+        else
+          MField(
+            label: 'Save merged copy as',
             focusNode: outputPathFocus,
-            variant: MButtonVariant.outline,
-            onPressed: saving.value ? null : pickOutputPath,
-            child: Text(
-              outputPath.value ?? 'Choose destination…',
-              overflow: TextOverflow.ellipsis,
+            enabled: !saving.value,
+            child: MButton(
+              focusNode: outputPathFocus,
+              variant: MButtonVariant.outline,
+              onPressed: saving.value ? null : pickOutputPath,
+              child: Text(
+                outputPath.value ?? 'Choose destination…',
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ),
-        ),
         const SizedBox(height: 16),
         MField(
           label: 'Master password for merged copy',
@@ -410,7 +471,13 @@ class _ConfirmStep extends HookWidget {
             Expanded(
               child: MButton(
                 onPressed: canSave ? confirmAndSave : null,
-                child: Text(saving.value ? 'Merging…' : 'Confirm & save merge'),
+                child: Text(
+                  saving.value
+                      ? 'Merging…'
+                      : downloads
+                      ? 'Download merged copy'
+                      : 'Save merged copy',
+                ),
               ),
             ),
           ],
@@ -504,9 +571,10 @@ class _MergePreviewCard extends StatelessWidget {
 }
 
 class _DoneStep extends StatelessWidget {
-  const _DoneStep({required this.result});
+  const _DoneStep({required this.result, required this.downloaded});
 
   final MergeServiceResult result;
+  final bool downloaded;
 
   @override
   Widget build(BuildContext context) {
@@ -518,7 +586,9 @@ class _DoneStep extends StatelessWidget {
         Text('Merge complete', style: theme.typography.headlineSmall),
         const SizedBox(height: 8),
         Text(
-          'The merged vault was saved to:',
+          downloaded
+              ? 'The merged vault was downloaded as:'
+              : 'The merged vault was saved to:',
           style: theme.typography.bodySmall.copyWith(
             color: theme.colors.mutedForeground,
           ),

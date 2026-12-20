@@ -106,6 +106,30 @@ describe('keepassxc-wasm JS module', () => {
     wasm.close_db(handle);
   });
 
+  test('merge_databases brings entries added in B into A', () => {
+    const toBytes = (hex) => new Uint8Array(hex.match(/.{1,2}/g).map((b) => parseInt(b, 16)));
+    const created = JSON.parse(wasm.create_db());
+    wasm.create_entry(created.handle, '', 'Shared');
+    const original = toBytes(wasm.save_db(created.handle, 'merge-pass', undefined));
+    wasm.close_db(created.handle);
+
+    // Two copies of the same vault that changed apart.
+    const a = JSON.parse(wasm.open_db(original, 'merge-pass', undefined)).handle;
+    const b = JSON.parse(wasm.open_db(original, 'merge-pass', undefined)).handle;
+    wasm.create_entry(a, '', 'Only in A');
+    wasm.create_entry(b, '', 'Only in B');
+
+    const info = JSON.parse(wasm.merge_databases(a, b));
+    expect(info.entries_added).toBe(1);
+    expect(info.total_changes).toBeGreaterThanOrEqual(1);
+
+    const merged = toBytes(wasm.save_db(a, 'merged-pass', undefined));
+    const reopened = JSON.parse(wasm.open_db(merged, 'merged-pass', undefined)).handle;
+    const titles = JSON.parse(wasm.list_entries(reopened, '')).map((e) => e.title).sort();
+    expect(titles).toEqual(['Only in A', 'Only in B', 'Shared']);
+    [a, b, reopened].forEach((h) => wasm.close_db(h));
+  });
+
   test('open_db returns a handle for valid KDBX', () => {
     const result = wasm.open_db(new Uint8Array(TEST_DB_AES), 'demopass', undefined);
     const json = JSON.parse(result);
