@@ -572,7 +572,9 @@ void main() {
     expect(find.text('Merge vaults…'), findsNothing);
   });
 
-  testWidgets('recent databases render in an inset list', (tester) async {
+  testWidgets('recent databases are plain rows in the unlock card', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues(<String, Object>{
       'manykee.recentDatabases':
           '[{"path":"/tmp/one.kdbx","label":"one.kdbx",'
@@ -582,14 +584,21 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    final inset = find.byType(MInsetPanel);
-    expect(inset, findsOneWidget);
+    expect(find.byType(MInsetPanel), findsNothing);
+    expect(find.bySemanticsLabel('Forget one.kdbx'), findsOneWidget);
     expect(
-      find.descendant(of: inset, matching: find.text('one.kdbx')),
+      find.byWidgetPredicate(
+        (widget) => widget is MIconButton && widget.icon == MIconData.trash,
+      ),
+      findsNothing,
+    );
+    final card = find.byType(MCard);
+    expect(
+      find.descendant(of: card, matching: find.byType(MListTile)),
       findsOneWidget,
     );
     expect(
-      find.descendant(of: inset, matching: find.byType(MListTile)),
+      find.descendant(of: card, matching: find.text('one.kdbx')),
       findsOneWidget,
     );
   });

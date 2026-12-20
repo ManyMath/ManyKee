@@ -740,31 +740,32 @@ class _RecentDatabasesList extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return MInsetPanel(
-      padding: EdgeInsets.zero,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          for (final recent in recents)
-            MListTile(
-              title: Text(recent.label, overflow: TextOverflow.ellipsis),
-              subtitle: Text(recent.path, overflow: TextOverflow.ellipsis),
-              selected: recent.path == selectedPath,
-              semanticLabel: recent.label,
-              onTap: enabled ? () => onSelect(recent) : null,
-              trailing: MIconButton(
-                icon: MIconData.trash,
-                label: 'Forget ${recent.label}',
-                size: MButtonSize.sm,
-                onPressed: enabled
-                    ? () => ref
-                          .read(recentDatabasesControllerProvider)
-                          .forget(recent.path)
-                    : null,
-              ),
+    // Plain rows in the unlock card; a tinted panel around them would be a
+    // box inside a box.
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        for (final recent in recents)
+          MListTile(
+            title: Text(recent.label, overflow: TextOverflow.ellipsis),
+            subtitle: Text(recent.path, overflow: TextOverflow.ellipsis),
+            selected: recent.path == selectedPath,
+            semanticLabel: recent.label,
+            onTap: enabled ? () => onSelect(recent) : null,
+            trailing: MIconButton(
+              // Forgetting only drops the row; a bin would suggest the file
+              // itself goes.
+              icon: MIconData.close,
+              label: 'Forget ${recent.label}',
+              size: MButtonSize.sm,
+              onPressed: enabled
+                  ? () => ref
+                        .read(recentDatabasesControllerProvider)
+                        .forget(recent.path)
+                  : null,
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }

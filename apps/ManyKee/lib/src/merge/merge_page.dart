@@ -513,66 +513,58 @@ class _MergePreviewCard extends StatelessWidget {
       MapEntry('Groups relocated', preview.groupsRelocated),
     ].where((e) => e.value > 0).toList();
 
-    return MInsetPanel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
+    // Plain rows inside the step's card: no second panel around them.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text(
+          rows.isEmpty
+              ? 'No differences found.'
+              : 'Total changes: ${preview.totalChanges}',
+          style: theme.typography.bodySmall.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        for (final row in rows) ...[
+          const SizedBox(height: 4),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: <Widget>[
+              Text(row.key, style: theme.typography.bodySmall),
+              Text('${row.value}', style: theme.typography.bodySmall),
+            ],
+          ),
+        ],
+        if (preview.conflictsCount > 0) ...[
+          const SizedBox(height: 8),
           Text(
-            'Total changes: ${preview.totalChanges}',
+            preview.conflictsCount == 1
+                ? '1 conflict resolved.'
+                : '${preview.conflictsCount} conflicts resolved.',
             style: theme.typography.bodySmall.copyWith(
-              fontWeight: FontWeight.bold,
+              color: theme.colors.destructive,
             ),
           ),
-          if (rows.isEmpty) ...[
-            const SizedBox(height: 4),
+        ],
+        if (preview.warningsCount > 0) ...[
+          const SizedBox(height: 8),
+          Text(
+            preview.warningsCount == 1
+                ? '1 warning:'
+                : '${preview.warningsCount} warnings:',
+            style: theme.typography.bodySmall.copyWith(
+              color: theme.colors.destructive,
+            ),
+          ),
+          for (final warning in preview.warnings)
             Text(
-              'No differences found.',
-              style: theme.typography.bodySmall.copyWith(
+              '• $warning',
+              style: theme.typography.caption.copyWith(
                 color: theme.colors.mutedForeground,
               ),
             ),
-          ],
-          for (final row in rows) ...[
-            const SizedBox(height: 4),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: <Widget>[
-                Text(row.key, style: theme.typography.bodySmall),
-                Text('${row.value}', style: theme.typography.bodySmall),
-              ],
-            ),
-          ],
-          if (preview.conflictsCount > 0) ...[
-            const SizedBox(height: 8),
-            Text(
-              preview.conflictsCount == 1
-                  ? '1 conflict resolved.'
-                  : '${preview.conflictsCount} conflicts resolved.',
-              style: theme.typography.bodySmall.copyWith(
-                color: theme.colors.destructive,
-              ),
-            ),
-          ],
-          if (preview.warningsCount > 0) ...[
-            const SizedBox(height: 8),
-            Text(
-              preview.warningsCount == 1
-                  ? '1 warning:'
-                  : '${preview.warningsCount} warnings:',
-              style: theme.typography.bodySmall.copyWith(
-                color: theme.colors.destructive,
-              ),
-            ),
-            for (final warning in preview.warnings)
-              Text(
-                '• $warning',
-                style: theme.typography.caption.copyWith(
-                  color: theme.colors.mutedForeground,
-                ),
-              ),
-          ],
         ],
-      ),
+      ],
     );
   }
 }

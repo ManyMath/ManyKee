@@ -339,6 +339,10 @@ void main() {
     );
 
     expect(find.text('Nothing has been saved yet.'), findsOneWidget);
+    // No changes reads as one line, with no tinted panel inside the card.
+    expect(find.text('No differences found.'), findsOneWidget);
+    expect(find.textContaining('Total changes'), findsNothing);
+    expect(find.byType(MInsetPanel), findsNothing);
     await _enterOutputPasswordAndConfirm(
       tester,
       button: 'Download merged copy',
