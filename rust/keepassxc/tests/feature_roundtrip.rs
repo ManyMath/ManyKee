@@ -12,14 +12,17 @@ use common::official_tools::{
     discover_keepassxc, mode_from_env, run_keepassxc_with_stdin_lines, OfficialTool,
     REQUIRED_KEEPASSXC_VERSION,
 };
+use keepassxc::semantic_snapshot::snapshot_database;
 use keepassxc::serialization::EntryFields;
 use keepassxc::{
     apply_entry_changes, create_group, delete_entry, delete_group, empty_recycle_bin,
-    entry_attachments, entry_expiry, entry_history, fields, format_time, new_database, open_bytes,
-    read_attachment, read_entry_fields, recycle_bin_info, remove_attachment, restore_entry,
-    restore_entry_version, restore_group, save_bytes, set_attachment, Database, DatabaseConfig,
-    DatabaseKey, Entry, EntryChange, EntryExt, EntryFieldExt, GroupExt,
+    entry_attachments, entry_expiry, entry_history, fields, format_time, kdbx_version,
+    needs_kdbx4_upgrade, new_database, open_bytes, read_attachment, read_entry_fields,
+    recycle_bin_info, remove_attachment, restore_entry, restore_entry_version, restore_group,
+    save_bytes, set_attachment, upgrade_to_kdbx4, Database, DatabaseConfig, DatabaseKey, Entry,
+    EntryChange, EntryExt, EntryFieldExt, Group, GroupExt,
 };
+use sha2::{Digest, Sha256};
 use tempfile::TempDir;
 use uuid::Uuid;
 
@@ -507,5 +510,96 @@ fn custom_fields_named_like_payload_keys_round_trip() {
             exported.entry_string(name),
             Some(format!("{name} value").as_str())
         );
+    }
+}
+
+/// Every entry under `group` with its KeePassXC path ("Group/Title").
+fn entries_with_paths<'a>(group: &'a Group, prefix: &str, out: &mut Vec<(String, &'a Entry)>) {
+    for entry in &group.entries {
+        let title = entry.get_title().unwrap_or_default();
+        out.push((format!("{prefix}{title}"), entry));
+    }
+    for child in &group.groups {
+        entries_with_paths(child, &format!("{prefix}{}/", child.name), out);
+    }
+}
+
+#[test]
+fn kdbx3_vault_saves_as_kdbx4_only_after_upgrade() {
+    let resources = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../keepass-rs/tests/resources");
+    // A plain KDBX 3.1 vault, and one whose entry holds a 1 MB attachment,
+    // which KDBX 3.1 keeps in the XML and KDBX 4 in the inner header.
+    for (name, password) in [
+        ("test_db_with_password.kdbx", "demopass"),
+        ("test_db_kdb3_with_file_larger_1mb.kdbx", "samplepassword"),
+    ] {
+        let original = std::fs::read(resources.join(name)).expect("fixture");
+        let mut db = open_bytes(&original, DatabaseKey::new().with_password(password))
+            .expect("KDBX 3.1 opens");
+        assert_eq!(kdbx_version(&db), "3.1", "{name}");
+        assert!(needs_kdbx4_upgrade(&db));
+
+        // Saving never changes the format on its own.
+        let refused = save_bytes(&db, key()).expect_err("KDBX 3.1 save must be refused");
+        assert!(refused.to_string().contains("Unsupported"), "{refused}");
+
+        let before = snapshot_database(&db);
+        upgrade_to_kdbx4(&mut db);
+        assert!(!needs_kdbx4_upgrade(&db));
+        assert_eq!(kdbx_version(&db), "4.0");
+
+        let (reopened, saved) = reopen(&db);
+        // Version header: minor 0, major 4.
+        assert_eq!(&saved[8..12], &[0, 0, 4, 0], "{name}");
+        assert_eq!(kdbx_version(&reopened), "4.0");
+        assert_eq!(
+            snapshot_database(&reopened),
+            before,
+            "{name} content changed"
+        );
+
+        // Saving again keeps it KDBX 4 and changes nothing.
+        let (again, _) = reopen(&reopened);
+        assert_eq!(snapshot_database(&again), before);
+
+        let Some(cli) = Cli::new(&saved) else {
+            continue;
+        };
+        let document = cli.export();
+        let mut entries = Vec::new();
+        entries_with_paths(&reopened.root, "", &mut entries);
+        assert!(!entries.is_empty());
+        for (path, entry) in &entries {
+            let title = entry.get_title().unwrap_or_default();
+            let exported = find_entry(root_group(&document), title)
+                .unwrap_or_else(|| panic!("{name}: KeePassXC lost {path}"));
+            // KeePassXC exports a missing field as an empty one.
+            let text = |value: Option<&str>| value.unwrap_or_default().to_string();
+            assert_eq!(
+                text(exported.entry_string("UserName")),
+                text(entry.get_username())
+            );
+            assert_eq!(
+                text(exported.entry_string("Password")),
+                text(entry.get_password())
+            );
+            for attachment in entry_attachments(entry) {
+                let out = cli._dir.path().join("attachment.bin");
+                cli.run(&[
+                    "attachment-export",
+                    path,
+                    &attachment.name,
+                    out.to_str().unwrap(),
+                ]);
+                let exported_bytes = std::fs::read(&out).expect("exported attachment");
+                let ours = read_attachment(entry, &attachment.name).unwrap();
+                assert_eq!(
+                    Sha256::digest(&exported_bytes),
+                    Sha256::digest(&ours),
+                    "{name}: attachment {} differs in KeePassXC",
+                    attachment.name
+                );
+            }
+        }
     }
 }

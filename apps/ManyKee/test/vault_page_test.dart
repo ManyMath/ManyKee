@@ -118,6 +118,140 @@ void main() {
     expect(find.text('Unsaved · auto-lock paused'), findsNothing);
   });
 
+  group('a KDBX 3.1 vault', () {
+    const notice =
+        'Saving will update this vault to KDBX 4, which KeePassXC 2.4 and '
+        'later open. Older KeePass apps may not.';
+    Finder dialogButton(String label) => find.descendant(
+      of: find.byType(MDialog),
+      matching: find.widgetWithText(MButton, label),
+    );
+
+    Future<void> enterPasswordAndSave(WidgetTester tester, String pw) async {
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(MDialog),
+          matching: find.byType(EditableText),
+        ),
+        pw,
+      );
+      await tester.pump();
+      await tester.tap(dialogButton('Save'));
+      await tester.pump();
+      await tester.pump();
+    }
+
+    testWidgets('Cancel on the notice writes nothing', (tester) async {
+      final state = FakeVaultState(
+        initialFilePath: '/tmp/old.kdbx',
+        kdbx3: true,
+      );
+      await _unlockVault(tester, state);
+      state.makeDirty();
+      await tester.pump();
+
+      await tester.tap(find.widgetWithText(MButton, 'Save changes'));
+      await tester.pump();
+      expect(find.text("Update '/tmp/old.kdbx' to KDBX 4?"), findsWidgets);
+      expect(find.text(notice), findsOneWidget);
+      expect(dialogButton('Cancel'), findsOneWidget);
+      expect(dialogButton('Save'), findsOneWidget);
+
+      await tester.tap(dialogButton('Cancel'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byType(MDialog), findsNothing);
+      expect(state.kdbx4Upgrades, 0);
+      expect(state.needsKdbx4Upgrade, isTrue);
+      expect(state.savedPasswords, isEmpty);
+      expect(state.isDirty, isTrue);
+    });
+
+    testWidgets('Save upgrades, saves, and does not ask again', (tester) async {
+      final state = FakeVaultState(
+        initialFilePath: '/tmp/old.kdbx',
+        kdbx3: true,
+      );
+      await _unlockVault(tester, state);
+      state.makeDirty();
+      await tester.pump();
+
+      await tester.tap(find.widgetWithText(MButton, 'Save changes'));
+      await tester.pump();
+      await tester.tap(dialogButton('Save'));
+      await tester.pump();
+      await tester.pump();
+      // The upgrade waits for the password, so cancelling here still
+      // changes nothing.
+      expect(state.kdbx4Upgrades, 0);
+      await enterPasswordAndSave(tester, 'save-pass');
+
+      expect(state.kdbx4Upgrades, 1);
+      expect(state.savedPasswords, <String>['save-pass']);
+      expect(state.isDirty, isFalse);
+
+      state.makeDirty();
+      await tester.pump();
+      await tester.tap(find.widgetWithText(MButton, 'Save changes'));
+      await tester.pump();
+      expect(find.text(notice), findsNothing);
+      await enterPasswordAndSave(tester, 'again');
+      expect(state.savedPasswords, <String>['save-pass', 'again']);
+      expect(state.kdbx4Upgrades, 1);
+    });
+
+    testWidgets('saving before locking shows the notice first', (tester) async {
+      final state = FakeVaultState(
+        initialFilePath: '/tmp/old.kdbx',
+        kdbx3: true,
+      );
+      await _unlockVault(tester, state);
+      state.makeDirty();
+      await tester.pump();
+
+      await tester.tap(find.widgetWithText(MButton, 'Lock'));
+      await tester.pump();
+      await tester.tap(dialogButton('Save'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text(notice), findsOneWidget);
+      await tester.tap(dialogButton('Cancel'));
+      await tester.pump();
+      await tester.pump();
+
+      expect(state.savedPasswords, isEmpty);
+      expect(state.kdbx4Upgrades, 0);
+      expect(state.isLocked, isFalse);
+      expect(state.isDirty, isTrue);
+    });
+
+    testWidgets('a copy shows the notice before choosing where', (
+      tester,
+    ) async {
+      FilePicker.platform = _FakeFilePicker(savePath: '/tmp/old-copy');
+      addTearDown(() => FilePicker.platform = _FakeFilePicker());
+      final state = FakeVaultState(
+        initialFilePath: '/tmp/old.kdbx',
+        kdbx3: true,
+      );
+      await _unlockVault(tester, state);
+
+      await _openVaultActions(tester);
+      await tester.tap(find.widgetWithText(MButton, 'Save a copy…'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text(notice), findsOneWidget);
+      await tester.tap(dialogButton('Save'));
+      await tester.pump();
+      await tester.pump();
+      await enterPasswordAndSave(tester, 'copy-pass');
+
+      expect(state.kdbx4Upgrades, 1);
+      expect(state.copiedDatabasePaths, <String>['/tmp/old-copy.kdbx']);
+    });
+  });
+
   testWidgets(
     'save a copy writes alternate path without clearing dirty state',
     (tester) async {

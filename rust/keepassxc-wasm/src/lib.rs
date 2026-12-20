@@ -521,6 +521,26 @@ pub fn delete_group_permanently(handle: u32, group_uuid: &str) -> Result<(), JsV
     })
 }
 
+/// The KDBX version the database was read as and will be saved as, such as
+/// "3.1" or "4.0".
+#[wasm_bindgen]
+pub fn kdbx_version(handle: u32) -> Result<String, JsValue> {
+    catch_unwind_result(|| with_database(handle, |db| Ok(keepassxc::kdbx_version(db)))?)
+}
+
+/// Switches a database read from a KDBX 3.1 file to KDBX 4, so the next
+/// `save_db` writes KDBX 4. `save_db` refuses KDBX 3.1 until this is called,
+/// so callers can ask the user first. A KDBX 4 database is left as it is.
+#[wasm_bindgen]
+pub fn upgrade_to_kdbx4(handle: u32) -> Result<(), JsValue> {
+    catch_unwind_result(|| {
+        with_database_mut(handle, |db| {
+            keepassxc::upgrade_to_kdbx4(db);
+            Ok(())
+        })?
+    })
+}
+
 /// The Recycle Bin settings: `{"enabled": bool, "uuid": string|null}`.
 #[wasm_bindgen]
 pub fn recycle_bin_info(handle: u32) -> Result<String, JsValue> {
@@ -807,6 +827,29 @@ mod tests {
             .any(|group| group["uuid"] == target_uuid.to_string()));
 
         handle
+    }
+
+    #[test]
+    fn a_kdbx3_vault_reports_its_version_and_saves_as_kdbx4_after_the_upgrade() {
+        let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../keepass-rs/tests/resources/test_db_with_password.kdbx");
+        let bytes = std::fs::read(fixture).unwrap();
+        let opened: serde_json::Value =
+            serde_json::from_str(&open_db(&bytes, "demopass", None).unwrap()).unwrap();
+        let handle = opened["handle"].as_u64().unwrap() as u32;
+
+        assert_eq!(kdbx_version(handle).unwrap(), "3.1");
+        upgrade_to_kdbx4(handle).unwrap();
+        assert_eq!(kdbx_version(handle).unwrap(), "4.0");
+
+        let saved = hex::decode(save_db(handle, "demopass", None).unwrap()).unwrap();
+        assert_eq!(&saved[8..12], &[0, 0, 4, 0]);
+        let reopened: serde_json::Value =
+            serde_json::from_str(&open_db(&saved, "demopass", None).unwrap()).unwrap();
+        let reopened = reopened["handle"].as_u64().unwrap() as u32;
+        assert_eq!(kdbx_version(reopened).unwrap(), "4.0");
+        close_db(reopened).unwrap();
+        close_db(handle).unwrap();
     }
 
     #[test]

@@ -92,6 +92,18 @@ class _FakeKeePassWebApi extends KeePassWebApi {
     return const <int>[1, 2, 3];
   }
 
+  String version = '4.0';
+  int upgrades = 0;
+
+  @override
+  Future<String> kdbxVersion(int handle) async => version;
+
+  @override
+  Future<void> upgradeToKdbx4(int handle) async {
+    upgrades++;
+    version = '4.0';
+  }
+
   @override
   Future<int> createDatabase() async {
     createdDatabases++;
@@ -179,6 +191,26 @@ void main() {
     expect(api.savedPasswords, <String>['demopass']);
     expect(storage.savedNames, <String>['plain.kdbx']);
     expect(state.isDirty, isFalse);
+  });
+
+  test('a KDBX 3.1 vault says it needs the upgrade until it gets it', () async {
+    api.version = '3.1';
+    await state.unlock(
+      dbBytes: Uint8List(4),
+      password: 'demopass',
+      filename: 'old.kdbx',
+    );
+    expect(state.needsKdbx4Upgrade, isTrue);
+    expect(api.upgrades, 0);
+
+    await state.upgradeToKdbx4();
+    expect(api.upgrades, 1);
+    expect(state.needsKdbx4Upgrade, isFalse);
+
+    await state.lock();
+    api.version = '4.0';
+    await state.unlock(password: 'demopass', filename: 'new.kdbx');
+    expect(state.needsKdbx4Upgrade, isFalse);
   });
 
   test('the first deleted entry shows the new Recycle Bin', () async {

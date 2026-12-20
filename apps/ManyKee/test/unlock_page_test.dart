@@ -47,8 +47,24 @@ class FakeVaultState extends ManyKeeVaultState {
     this.initialGroups,
     this.initialEntries,
     this.reunlockKeyFile = false,
+    this.kdbx3 = false,
     String? initialFilePath,
   }) : _lastFilePath = initialFilePath;
+
+  /// Stands in for a vault read from a KDBX 3.1 file: like the core, saving
+  /// fails until [upgradeToKdbx4] is called.
+  bool kdbx3;
+  int kdbx4Upgrades = 0;
+
+  @override
+  bool get needsKdbx4Upgrade => kdbx3;
+
+  @override
+  Future<void> upgradeToKdbx4() async {
+    kdbx4Upgrades++;
+    kdbx3 = false;
+    notifyListeners();
+  }
 
   /// Stands in for the web state, which asks for the key file again.
   final bool reunlockKeyFile;
@@ -212,6 +228,7 @@ class FakeVaultState extends ManyKeeVaultState {
     required String password,
     List<int>? keyFileBytes,
   }) async {
+    if (kdbx3) throw StateError('Unsupported database version');
     savedPasswords.add(password);
     final error = saveError;
     if (error != null) {
@@ -226,6 +243,7 @@ class FakeVaultState extends ManyKeeVaultState {
     required String filePath,
     required String password,
   }) async {
+    if (kdbx3) throw StateError('Unsupported database version');
     copiedDatabasePaths.add(filePath);
     copiedDatabasePasswords.add(password);
     final error = saveError;

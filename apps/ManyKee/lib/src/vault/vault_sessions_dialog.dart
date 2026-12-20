@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:manyui/manyui.dart';
 
 import '../state/vault_sessions.dart';
+import 'kdbx4_upgrade_dialog.dart';
 import 'save_password_dialog.dart';
 import 'unsaved_changes_dialog.dart';
 import 'vault_page.dart' show actionErrorMessage;
@@ -99,12 +100,19 @@ class _VaultSessionsDialog extends StatelessWidget {
       if (action == null || !context.mounted) return;
       switch (action) {
         case UnsavedChangesAction.save:
+          final upgrade = await confirmKdbx4Upgrade(
+            context,
+            needsUpgrade: session.needsKdbx4Upgrade,
+            name: session.label,
+          );
+          if (!upgrade || !context.mounted) return;
           final password = await showSavePasswordDialog(context);
           if (password == null || !context.mounted) return;
           // saveDatabase writes the active session, so switch to it only
           // now that the user has confirmed the save.
           controller.switchToSession(session.id);
           try {
+            if (session.needsKdbx4Upgrade) await controller.upgradeToKdbx4();
             await controller.saveDatabase(password: password);
           } catch (error) {
             controller.switchToSession(previousActiveId);

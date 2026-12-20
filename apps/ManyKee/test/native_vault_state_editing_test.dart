@@ -6,6 +6,57 @@ import 'package:manykee/src/state/manykee_vault_state.dart';
 import 'package:manykee/src/state/native_vault_state.dart';
 
 void main() {
+  test(
+    'a KDBX 3.1 vault is only written as KDBX 4 after upgradeToKdbx4',
+    () async {
+      final sourcePath = _firstExisting(<String>[
+        'test-fixtures/test-vault.kdbx',
+        '../../test-fixtures/test-vault.kdbx',
+      ]);
+      final tempDir = await Directory.systemTemp.createTemp('manykee-kdbx3');
+      addTearDown(() => tempDir.delete(recursive: true));
+      final file = File('${tempDir.path}/test-vault.kdbx');
+      await File(sourcePath).copy(file.path);
+      final original = await file.readAsBytes();
+
+      final state = NativeVaultState();
+      addTearDown(state.dispose);
+      await state.unlockFromPath(
+        filePath: file.path,
+        password: 'hunter2',
+        filename: 'test-vault.kdbx',
+      );
+      expect(state.isLocked, isFalse);
+      expect(state.needsKdbx4Upgrade, isTrue);
+
+      await state.createEntry('');
+      await expectLater(
+        state.saveDatabase(password: 'hunter2'),
+        throwsA(anything),
+      );
+      expect(await file.readAsBytes(), original);
+      expect(state.isDirty, isTrue);
+
+      await state.upgradeToKdbx4();
+      expect(state.needsKdbx4Upgrade, isFalse);
+      await state.saveDatabase(password: 'hunter2');
+      expect((await file.readAsBytes()).sublist(8, 12), <int>[0, 0, 4, 0]);
+      await state.lock();
+      expect(state.needsKdbx4Upgrade, isFalse);
+
+      final reopened = NativeVaultState();
+      addTearDown(reopened.dispose);
+      await reopened.unlockFromPath(
+        filePath: file.path,
+        password: 'hunter2',
+        filename: 'test-vault.kdbx',
+      );
+      expect(reopened.isLocked, isFalse);
+      expect(reopened.needsKdbx4Upgrade, isFalse);
+      await reopened.lock();
+    },
+  );
+
   test('Passwords fixture unlocks, edits, saves, and reopens', () async {
     final sourcePath = _firstExisting(<String>[
       'test-fixtures/Passwords.kdbx',

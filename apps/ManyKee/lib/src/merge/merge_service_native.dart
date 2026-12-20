@@ -151,6 +151,9 @@ class _NativeMergeService implements MergeService {
       );
     }
     final result = preview();
+    // The merged copy is a new file, so a KDBX 3.1 source is written out as
+    // KDBX 4 without asking: neither source file is touched.
+    a.upgradeToKdbx4();
     a.save(outputPath, password: outputPassword);
     return MergeServiceResult(mergeResult: result, outputPath: outputPath);
   }

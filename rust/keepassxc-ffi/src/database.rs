@@ -4,7 +4,10 @@ use std::ffi::{c_char, c_int, CString};
 use std::fs::File;
 use std::path::Path;
 
-use keepassxc::{new_database, save_atomic, Database, DatabaseConfig, DatabaseKey};
+use keepassxc::{
+    kdbx_version, new_database, save_atomic, upgrade_to_kdbx4, Database, DatabaseConfig,
+    DatabaseKey,
+};
 
 use crate::error::{
     check_live_db, check_null, clear_last_error, cstr_to_str, set_error_from_kpxc, set_last_error,
@@ -249,10 +252,100 @@ pub unsafe extern "C" fn kpxc_database_root_uuid(db: *mut KpxcDatabase) -> *mut 
     })
 }
 
+/// The KDBX version the database was read as and will be saved as, such as
+/// "3.1" or "4.0". Free the result with `kpxc_string_free`.
+///
+/// # Safety
+///
+/// `db` must be null or a handle returned by this library that has not been
+/// passed to `kpxc_database_free`, and no other call may use it at the same
+/// time.
+#[no_mangle]
+pub unsafe extern "C" fn kpxc_database_kdbx_version(db: *mut KpxcDatabase) -> *mut c_char {
+    crate::error::catch_unwind(std::ptr::null_mut(), move || {
+        clear_last_error();
+        check_live_db!(db, std::ptr::null_mut());
+        let db = unsafe { &*db };
+        match CString::new(kdbx_version(&db.0)) {
+            Ok(cs) => cs.into_raw(),
+            Err(_) => {
+                set_last_error("Failed to create version string");
+                std::ptr::null_mut()
+            }
+        }
+    })
+}
+
+/// Switches a database read from a KDBX 3.1 file to KDBX 4, so the next save
+/// writes KDBX 4. Saving a KDBX 3.1 database fails until this is called, so
+/// callers can ask the user first. A KDBX 4 database is left as it is.
+///
+/// # Safety
+///
+/// `db` must be null or a handle returned by this library that has not been
+/// passed to `kpxc_database_free`, and no other call may use it at the same
+/// time.
+#[no_mangle]
+pub unsafe extern "C" fn kpxc_database_upgrade_to_kdbx4(db: *mut KpxcDatabase) -> c_int {
+    crate::error::catch_unwind(KPXC_ERR_PANIC, move || {
+        clear_last_error();
+        check_live_db!(db, KPXC_ERR_NULL_PTR);
+        let db = unsafe { &mut *db };
+        upgrade_to_kdbx4(&mut db.0);
+        KPXC_OK
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use keepassxc::{DatabaseConfig, GroupExt};
+
+    #[test]
+    fn a_kdbx3_database_saves_only_after_the_upgrade() {
+        let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../keepass-rs/tests/resources/test_db_with_password.kdbx");
+        let path = CString::new(fixture.to_str().unwrap()).unwrap();
+        let password = CString::new("demopass").unwrap();
+        let db = unsafe { kpxc_database_open(path.as_ptr(), password.as_ptr()) };
+        assert!(!db.is_null());
+
+        let version = unsafe { kpxc_database_kdbx_version(db) };
+        assert_eq!(
+            unsafe { std::ffi::CStr::from_ptr(version) }
+                .to_str()
+                .unwrap(),
+            "3.1"
+        );
+        unsafe { crate::kpxc_string_free(version) };
+
+        let out_path =
+            std::env::temp_dir().join(format!("ffi-kdbx3-{}.kdbx", uuid::Uuid::new_v4()));
+        let out = CString::new(out_path.to_str().unwrap()).unwrap();
+        assert_ne!(
+            unsafe { kpxc_database_save(db, out.as_ptr(), password.as_ptr()) },
+            KPXC_OK
+        );
+        assert!(!out_path.exists());
+
+        assert_eq!(unsafe { kpxc_database_upgrade_to_kdbx4(db) }, KPXC_OK);
+        let version = unsafe { kpxc_database_kdbx_version(db) };
+        assert_eq!(
+            unsafe { std::ffi::CStr::from_ptr(version) }
+                .to_str()
+                .unwrap(),
+            "4.0"
+        );
+        unsafe { crate::kpxc_string_free(version) };
+        assert_eq!(
+            unsafe { kpxc_database_save(db, out.as_ptr(), password.as_ptr()) },
+            KPXC_OK
+        );
+        let saved = std::fs::read(&out_path).unwrap();
+        std::fs::remove_file(&out_path).unwrap();
+        assert_eq!(&saved[8..12], &[0, 0, 4, 0]);
+        unsafe { kpxc_database_free(db) };
+    }
 
     #[test]
     fn kpxc_database_create_returns_a_saveable_empty_database() {

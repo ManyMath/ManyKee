@@ -24,6 +24,7 @@ const TEST_DB_AES = readFileSync(resolve(fixtureDir, 'test_db_kdbx4_with_passwor
 // Challenge-response fixture and the HMAC-SHA1 secret its YubiKey slot was
 // programmed with; see open_kdbx4_with_challenge_response_key in
 // rust/keepass-rs/tests/file_read_tests.rs.
+const TEST_DB_KDBX3 = readFileSync(resolve(fixtureDir, 'test_db_with_password.kdbx'));
 const TEST_DB_WITH_CR = readFileSync(resolve(fixtureDir, 'test_db_with_challenge_response_key.kdbx'));
 const TEST_CR_PASSWORD = 'demopass';
 const TEST_CR_SECRET_HEX = '0102030405060708090a0b0c0d0e0f1011121314';
@@ -85,6 +86,24 @@ describe('keepassxc-wasm JS module', () => {
     const reopened = JSON.parse(wasm.open_db(bytes, 'a-new-password', undefined));
     expect(typeof reopened.handle).toBe('number');
     wasm.close_db(reopened.handle);
+  });
+
+  test('a KDBX 3.1 vault saves only after upgrade_to_kdbx4', () => {
+    const { handle } = JSON.parse(wasm.open_db(new Uint8Array(TEST_DB_KDBX3), 'demopass', undefined));
+    expect(wasm.kdbx_version(handle)).toBe('3.1');
+
+    const refused = structuredError(() => wasm.save_db(handle, 'demopass', undefined));
+    expect(refused.code).toBe('SAVE_ERROR');
+
+    wasm.upgrade_to_kdbx4(handle);
+    expect(wasm.kdbx_version(handle)).toBe('4.0');
+    const hex = wasm.save_db(handle, 'demopass', undefined);
+    const bytes = new Uint8Array(hex.match(/.{1,2}/g).map((b) => parseInt(b, 16)));
+    expect(Array.from(bytes.slice(8, 12))).toEqual([0, 0, 4, 0]);
+    const reopened = JSON.parse(wasm.open_db(bytes, 'demopass', undefined));
+    expect(wasm.kdbx_version(reopened.handle)).toBe('4.0');
+    wasm.close_db(reopened.handle);
+    wasm.close_db(handle);
   });
 
   test('open_db returns a handle for valid KDBX', () => {

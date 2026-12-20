@@ -6,7 +6,40 @@ use std::path::Path;
 
 use uuid::Uuid;
 
+use keepass::config::DatabaseVersion;
+
 use crate::{Database, DatabaseConfig, DatabaseKey, KeePassXcError, Times};
+
+/// The KDBX version a database was read as, and will be saved as: "3.1",
+/// "4.0" or "4.1".
+pub fn kdbx_version(db: &Database) -> String {
+    match db.config.version {
+        DatabaseVersion::KDB(minor) => format!("1.{minor}"),
+        DatabaseVersion::KDB2(minor) => format!("2.{minor}"),
+        DatabaseVersion::KDB3(minor) => format!("3.{minor}"),
+        DatabaseVersion::KDB4(minor) => format!("4.{minor}"),
+    }
+}
+
+/// Whether the database can only be saved after [`upgrade_to_kdbx4`]. ManyKee
+/// writes KDBX 4 only, so a vault read from a KDBX 3.1 file needs the
+/// upgrade first.
+pub fn needs_kdbx4_upgrade(db: &Database) -> bool {
+    matches!(db.config.version, DatabaseVersion::KDB3(_))
+}
+
+/// Switch a database read from a KDBX 3.1 file to KDBX 4.0, so the next save
+/// writes KDBX 4. The cipher, key derivation settings, entries and
+/// attachments are kept. A KDBX 4 database is left as it is.
+///
+/// Saving never does this by itself: a KDBX 3.1 database still fails to
+/// save until the caller has upgraded it, so no surface can change a file's
+/// format without asking first.
+pub fn upgrade_to_kdbx4(db: &mut Database) {
+    if needs_kdbx4_upgrade(db) {
+        db.config.version = DatabaseVersion::KDB4(0);
+    }
+}
 
 /// Create a new, empty database the way KeePassXC does: with the recycle
 /// bin enabled.

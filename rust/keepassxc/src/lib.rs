@@ -13,7 +13,10 @@ pub mod serialization;
 #[cfg(feature = "yubikey")]
 pub mod yubikey;
 
-pub use database::{new_database, open_bytes, save_atomic, save_bytes};
+pub use database::{
+    kdbx_version, needs_kdbx4_upgrade, new_database, open_bytes, save_atomic, save_bytes,
+    upgrade_to_kdbx4,
+};
 pub use entry::{
     move_entry, read_entry_field, read_entry_fields, read_entry_totp_at, update_entry, EntryExt,
     EntryFieldExt, EntryReadFields, EntryTotp,

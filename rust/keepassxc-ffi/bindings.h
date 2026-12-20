@@ -122,6 +122,31 @@ int kpxc_database_save_with_keyfile(struct KpxcDatabase *db,
  char *kpxc_database_root_uuid(struct KpxcDatabase *db) ;
 
 /**
+ * The KDBX version the database was read as and will be saved as, such as
+ * "3.1" or "4.0". Free the result with `kpxc_string_free`.
+ *
+ * # Safety
+ *
+ * `db` must be null or a handle returned by this library that has not been
+ * passed to `kpxc_database_free`, and no other call may use it at the same
+ * time.
+ */
+ char *kpxc_database_kdbx_version(struct KpxcDatabase *db) ;
+
+/**
+ * Switches a database read from a KDBX 3.1 file to KDBX 4, so the next save
+ * writes KDBX 4. Saving a KDBX 3.1 database fails until this is called, so
+ * callers can ask the user first. A KDBX 4 database is left as it is.
+ *
+ * # Safety
+ *
+ * `db` must be null or a handle returned by this library that has not been
+ * passed to `kpxc_database_free`, and no other call may use it at the same
+ * time.
+ */
+ int kpxc_database_upgrade_to_kdbx4(struct KpxcDatabase *db) ;
+
+/**
  * # Safety
  *
  * `db` must be null or a handle returned by this library that has not been

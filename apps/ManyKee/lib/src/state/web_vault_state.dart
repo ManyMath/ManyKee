@@ -31,6 +31,7 @@ class WebVaultState extends ManyKeeVaultState {
   // vault unlocked with one would silently strip the YubiKey requirement.
   bool _unlockedWithChallengeResponse = false;
   bool _unlockedWithKeyFile = false;
+  bool _needsKdbx4Upgrade = false;
   bool _disposed = false;
 
   Uint8List? get lastDbBytes => _lastDbBytes;
@@ -43,6 +44,18 @@ class WebVaultState extends ManyKeeVaultState {
 
   @override
   bool get supportsDatabaseCreation => true;
+
+  @override
+  bool get needsKdbx4Upgrade => _needsKdbx4Upgrade;
+
+  @override
+  Future<void> upgradeToKdbx4() async {
+    final currentHandle = handle;
+    if (currentHandle == null) throw StateError('Vault is locked');
+    await _api.upgradeToKdbx4(currentHandle);
+    _needsKdbx4Upgrade = false;
+    notifyListeners();
+  }
 
   @override
   Stream<int> get progress => _api.progress;
@@ -97,6 +110,7 @@ class WebVaultState extends ManyKeeVaultState {
       return;
     }
 
+    _needsKdbx4Upgrade = (await _api.kdbxVersion(handle)).startsWith('3.');
     _lastDbBytes = Uint8List.fromList(bytes);
     _lastKeyFileBytes = keyFileBytes == null
         ? null
@@ -220,6 +234,7 @@ class WebVaultState extends ManyKeeVaultState {
     _lastKeyFileBytes?.fillRange(0, _lastKeyFileBytes!.length, 0);
     _lastKeyFileBytes = null;
     _unlockedWithChallengeResponse = false;
+    _needsKdbx4Upgrade = false;
     resetBrowsingState();
   }
 

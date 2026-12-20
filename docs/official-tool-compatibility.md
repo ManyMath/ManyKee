@@ -90,9 +90,18 @@ Scope boundaries:
 
 ## Fidelity and merge
 
-Save-version headers for databases opened from KDBX 3 files, TOTP recognition, and DeletedObject export gaps are closed against the KeePassXC CLI fixture corpus (such databases are written back as KDBX 4; KDBX 3 output stays out of scope). Closed gaps are represented by supported ManyKee-write evidence and matching semantic snapshots.
+TOTP recognition and DeletedObject export gaps are closed against the KeePassXC CLI fixture corpus. Closed gaps are represented by supported ManyKee-write evidence and matching semantic snapshots.
 
-Merging (`keepassxc::merge`, behind the FFI's `kpxc_database_merge`) treats entries the way `keepassxc-cli` 2.7.12 does:
+ManyKee reads KDBX 3.1 and KDBX 4 and writes KDBX 4 only. A database read from a KDBX 3.1 file keeps that version, and every save refuses it until the caller converts it:
+
+- The conversion is `keepassxc::upgrade_to_kdbx4` in the Rust core, exposed as `kpxc_database_upgrade_to_kdbx4` (FFI), `upgrade_to_kdbx4` (wasm), `Database.upgradeToKdbx4` (`package:keepass`) and `upgradeToKdbx4` on `KeePassApi` and `KeePassWebApi`. `kdbx_version` and its wrappers report the version.
+- It changes the database in memory to KDBX 4.0 and keeps the cipher, key derivation, entries and attachments. The file changes only at the next save.
+- The ManyKee app calls it only after telling the user, before the first save of that vault, that saving will update it to KDBX 4, which KeePassXC 2.4 and later open. Cancel leaves the vault and the file as they were.
+- A merged copy is always a new file, so the native and web merge flows convert a KDBX 3.1 vault A without asking. Neither source file is written.
+
+`kdbx3_vault_saves_as_kdbx4_only_after_upgrade` in `rust/keepassxc/tests/feature_roundtrip.rs` opens two KDBX 3.1 vaults, one with a 1 MB attachment. It checks that the save is refused before the upgrade and that the semantic snapshot is unchanged after the upgrade, a save and a reopen. In required mode it also checks that `keepassxc-cli` exports the result with the same usernames, passwords and attachment bytes. It was run in required mode against `keepassxc-cli` 2.8.0.
+
+Merging (`keepassxc::merge`, behind the FFI's `kpxc_database_merge` and the wasm `merge_databases`, so the native and web apps merge the same way) treats entries the way `keepassxc-cli` 2.7.12 does:
 
 - The side modified last wins (the destination on a tie) and keeps its own fields and LastModificationTime.
 - The losing version goes into history at its own LastModificationTime. The winning version is never copied into history.
@@ -194,7 +203,7 @@ The following are out of scope and not exercised by smoke tests, the Rust gate, 
 - Health and HIBP reports (password health scoring, Have-I-Been-Pwned online and offline lookup).
 - Broad import/export as product features (CSV, 1Password, Bitwarden, Proton Pass, HTML, XML are not shipped and not tested as user flows).
 - Search-syntax parity with KeePassXC (field-scoped queries, regex and modifier flags, full-text grammar).
-- KDBX 3.x read or write support.
+- Writing KDBX 3.x. KDBX 3.1 files are read and are saved as KDBX 4 only after the conversion described under "Fidelity and merge".
 - KeePass 1 `.kdb` read or write support.
 - Registry publishing as part of this gate. Package releases to pub.dev happen separately; the gate covers source, local testing, and compatibility evidence only, and never npm, Flutter-plugin, or extension-store publishing.
 

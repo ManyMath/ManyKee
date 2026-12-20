@@ -21,6 +21,37 @@ void main() {
     );
   });
 
+  test('a KDBX 3.1 database saves only after upgradeToKdbx4', () {
+    final kdbx3 = File(
+      '../../rust/keepass-rs/tests/resources/test_db_with_password.kdbx',
+    ).path;
+    final dir = Directory.systemTemp.createTempSync('keepass_kdbx3_');
+    final out = '${dir.path}/out.kdbx';
+    final db = Database.open(kdbx3, password: 'demopass');
+    try {
+      expect(db.kdbxVersion, '3.1');
+      expect(db.needsKdbx4Upgrade, isTrue);
+      expect(() => db.save(out, password: 'demopass'),
+          throwsA(isA<KeePassError>()));
+      expect(File(out).existsSync(), isFalse);
+
+      db.upgradeToKdbx4();
+      expect(db.kdbxVersion, '4.0');
+      expect(db.needsKdbx4Upgrade, isFalse);
+      db.save(out, password: 'demopass');
+    } finally {
+      db.close();
+    }
+    final reopened = Database.open(out, password: 'demopass');
+    try {
+      expect(reopened.kdbxVersion, '4.0');
+      expect(reopened.rootGroup.entries, isNotEmpty);
+    } finally {
+      reopened.close();
+      dir.deleteSync(recursive: true);
+    }
+  });
+
   test('open database and read root group', () {
     final db = Database.open(fixturePath, password: 'demopass');
     try {

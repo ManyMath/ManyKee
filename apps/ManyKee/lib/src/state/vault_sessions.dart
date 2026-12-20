@@ -17,6 +17,7 @@ class VaultSessionSummary {
     required this.isActive,
     required this.isLocked,
     required this.isDirty,
+    this.needsKdbx4Upgrade = false,
   });
 
   final String id;
@@ -25,6 +26,9 @@ class VaultSessionSummary {
   final bool isActive;
   final bool isLocked;
   final bool isDirty;
+
+  /// Whether saving this session will first switch it to KDBX 4.
+  final bool needsKdbx4Upgrade;
 }
 
 class _VaultSession {
@@ -64,6 +68,7 @@ class VaultSessionsController extends ManyKeeVaultState {
           isActive: session.id == _activeSessionId,
           isLocked: vault.isLocked,
           isDirty: vault.isDirty,
+          needsKdbx4Upgrade: vault.needsKdbx4Upgrade,
         );
       }),
     );
@@ -452,6 +457,12 @@ class VaultSessionsController extends ManyKeeVaultState {
       keyFileBytes: keyFileBytes,
     );
   }
+
+  @override
+  bool get needsKdbx4Upgrade => activeVault.needsKdbx4Upgrade;
+
+  @override
+  Future<void> upgradeToKdbx4() => activeVault.upgradeToKdbx4();
 
   @override
   Future<void> saveCopyAs({

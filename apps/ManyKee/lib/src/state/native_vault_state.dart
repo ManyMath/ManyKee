@@ -23,6 +23,7 @@ class NativeVaultState extends ManyKeeVaultState {
   String? _lastFilePath;
   String? _lastKeyFilePath;
   String? _lastYubiKeySlot;
+  bool _needsKdbx4Upgrade = false;
   bool _disposed = false;
 
   @override
@@ -36,6 +37,16 @@ class NativeVaultState extends ManyKeeVaultState {
 
   @override
   String? get lastYubiKeySlot => _lastYubiKeySlot;
+
+  @override
+  bool get needsKdbx4Upgrade => _needsKdbx4Upgrade;
+
+  @override
+  Future<void> upgradeToKdbx4() async {
+    await _api.upgradeToKdbx4(_requireHandle());
+    _needsKdbx4Upgrade = false;
+    notifyListeners();
+  }
 
   /// The provider that will back save in phase B; tracks the open file.
   LocalFileStorageProvider get storageProvider => _storageProvider;
@@ -176,6 +187,7 @@ class NativeVaultState extends ManyKeeVaultState {
       return;
     }
 
+    _needsKdbx4Upgrade = (await _api.kdbxVersion(handle)).startsWith('3.');
     _lastFilePath = filePath;
     _lastKeyFilePath = effectiveKeyFilePath;
     _lastYubiKeySlot = effectiveYubiKeySlot;
@@ -203,6 +215,7 @@ class NativeVaultState extends ManyKeeVaultState {
       await _api.closeDatabase(handle!);
     }
     resetBrowsingState();
+    _needsKdbx4Upgrade = false;
   }
 
   @override

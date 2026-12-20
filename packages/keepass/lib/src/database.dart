@@ -393,6 +393,27 @@ class Database implements Finalizable {
     return Map<String, dynamic>.from(json.decode(jsonStr) as Map);
   }
 
+  /// The KDBX version this database was read as and will be saved as, such
+  /// as "3.1" or "4.0".
+  String get kdbxVersion => readAndFreeStringOrThrow(
+        bindings.kpxc_database_kdbx_version(handle),
+        'Failed to read the KDBX version',
+      );
+
+  /// Whether [save] will refuse this database until [upgradeToKdbx4] is
+  /// called. ManyKee writes KDBX 4 only, so a database read from a KDBX 3.1
+  /// file has to be upgraded first. Ask the user before doing that.
+  bool get needsKdbx4Upgrade => kdbxVersion.startsWith('3.');
+
+  /// Switches a database read from a KDBX 3.1 file to KDBX 4, so the next
+  /// [save] writes KDBX 4. A KDBX 4 database is left as it is.
+  void upgradeToKdbx4() {
+    KeePassError.checkResult(
+      bindings.kpxc_database_upgrade_to_kdbx4(handle),
+      'Failed to switch the database to KDBX 4',
+    );
+  }
+
   /// Permanently deletes everything in the Recycle Bin.
   void emptyRecycleBin() {
     KeePassError.checkResult(

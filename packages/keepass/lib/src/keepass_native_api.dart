@@ -436,6 +436,20 @@ class KeePassNativeApi implements KeePassApi {
   }
 
   @override
+  Future<String> kdbxVersion(int handle) async {
+    final result = await _invoke(
+      'kdbxVersion',
+      <String, Object?>{'handle': handle},
+    );
+    return result! as String;
+  }
+
+  @override
+  Future<void> upgradeToKdbx4(int handle) async {
+    await _invoke('upgradeToKdbx4', <String, Object?>{'handle': handle});
+  }
+
+  @override
   Future<Map<String, dynamic>?> getTotpCode(int handle, String entryUuid) {
     return _invoke(
       'getTotpCode',
@@ -866,6 +880,12 @@ Future<void> _nativeWorkerMain(SendPort readyPort) async {
             ),
           'saveDatabase' => _workerSaveDatabase(databases, args),
           'mergeDatabases' => _workerMergeDatabases(databases, args),
+          'kdbxVersion' =>
+            _workerGetDatabase(databases, args['handle']! as int).kdbxVersion,
+          'upgradeToKdbx4' => _none(
+              _workerGetDatabase(databases, args['handle']! as int)
+                  .upgradeToKdbx4(),
+            ),
           'listYubiKeys' => Database.listYubiKeys(),
           'shutdown' => null,
           _ => throw StateError('Unknown native worker method: $method'),

@@ -172,6 +172,17 @@ class KeePassWebApi {
     return jsonDecode(result) as Map<String, dynamic>;
   }
 
+  /// The KDBX version the database was read as and will be saved as, such
+  /// as "3.1" or "4.0".
+  Future<String> kdbxVersion(int handle) async =>
+      await _bridge.call('kdbx_version', [handle]);
+
+  /// Switches a database read from a KDBX 3.1 file to KDBX 4. [saveDatabase]
+  /// refuses KDBX 3.1 until this is called, so ask the user first.
+  Future<void> upgradeToKdbx4(int handle) async {
+    await _bridge.call('upgrade_to_kdbx4', [handle]);
+  }
+
   /// Permanently deletes everything in the Recycle Bin.
   Future<void> emptyRecycleBin(int handle) async {
     await _bridge.call('empty_recycle_bin', [handle]);

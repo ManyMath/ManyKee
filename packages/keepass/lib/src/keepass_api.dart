@@ -160,6 +160,14 @@ abstract class KeePassApi {
     String? localChallengeHex,
   });
 
+  /// The KDBX version the database was read as and will be saved as, such
+  /// as "3.1" or "4.0".
+  Future<String> kdbxVersion(int handle);
+
+  /// Switches a database read from a KDBX 3.1 file to KDBX 4. [saveDatabase]
+  /// refuses KDBX 3.1 until this is called, so ask the user first.
+  Future<void> upgradeToKdbx4(int handle);
+
   /// Return a live TOTP payload for an entry when supported.
   Future<Map<String, dynamic>?> getTotpCode(int handle, String entryUuid);
 

@@ -220,6 +220,53 @@ class KeePassXcFfiBindings {
   late final _kpxc_database_root_uuid = _kpxc_database_root_uuidPtr
       .asFunction<ffi.Pointer<ffi.Char> Function(ffi.Pointer<KpxcDatabase>)>();
 
+  /// The KDBX version the database was read as and will be saved as, such as
+  /// "3.1" or "4.0". Free the result with `kpxc_string_free`.
+  ///
+  /// # Safety
+  ///
+  /// `db` must be null or a handle returned by this library that has not been
+  /// passed to `kpxc_database_free`, and no other call may use it at the same
+  /// time.
+  ffi.Pointer<ffi.Char> kpxc_database_kdbx_version(
+    ffi.Pointer<KpxcDatabase> db,
+  ) {
+    return _kpxc_database_kdbx_version(
+      db,
+    );
+  }
+
+  late final _kpxc_database_kdbx_versionPtr = _lookup<
+      ffi.NativeFunction<
+          ffi.Pointer<ffi.Char> Function(
+              ffi.Pointer<KpxcDatabase>)>>('kpxc_database_kdbx_version');
+  late final _kpxc_database_kdbx_version = _kpxc_database_kdbx_versionPtr
+      .asFunction<ffi.Pointer<ffi.Char> Function(ffi.Pointer<KpxcDatabase>)>();
+
+  /// Switches a database read from a KDBX 3.1 file to KDBX 4, so the next save
+  /// writes KDBX 4. Saving a KDBX 3.1 database fails until this is called, so
+  /// callers can ask the user first. A KDBX 4 database is left as it is.
+  ///
+  /// # Safety
+  ///
+  /// `db` must be null or a handle returned by this library that has not been
+  /// passed to `kpxc_database_free`, and no other call may use it at the same
+  /// time.
+  int kpxc_database_upgrade_to_kdbx4(
+    ffi.Pointer<KpxcDatabase> db,
+  ) {
+    return _kpxc_database_upgrade_to_kdbx4(
+      db,
+    );
+  }
+
+  late final _kpxc_database_upgrade_to_kdbx4Ptr =
+      _lookup<ffi.NativeFunction<ffi.Int Function(ffi.Pointer<KpxcDatabase>)>>(
+          'kpxc_database_upgrade_to_kdbx4');
+  late final _kpxc_database_upgrade_to_kdbx4 =
+      _kpxc_database_upgrade_to_kdbx4Ptr
+          .asFunction<int Function(ffi.Pointer<KpxcDatabase>)>();
+
   /// # Safety
   ///
   /// `db` must be null or a handle returned by this library that has not been

@@ -30,6 +30,34 @@ void main() {
     ]);
   });
 
+  test('the worker reports the KDBX version and upgrades 3.1 to 4', () async {
+    final api = KeePassNativeApi();
+    final handle = await api.openFromPath(
+      _firstExisting(<String>[
+        'rust/keepass-rs/tests/resources/test_db_with_password.kdbx',
+        '../../rust/keepass-rs/tests/resources/test_db_with_password.kdbx',
+      ]),
+      password: 'demopass',
+    );
+    try {
+      expect(await api.kdbxVersion(handle), '3.1');
+      await expectLater(
+        api.saveDatabase(handle, password: 'demopass'),
+        throwsA(anything),
+      );
+      await api.upgradeToKdbx4(handle);
+      expect(await api.kdbxVersion(handle), '4.0');
+      final bytes = await api.saveDatabase(handle, password: 'demopass');
+      expect(bytes.sublist(8, 12), <int>[0, 0, 4, 0]);
+      final reopened = await api.openDatabase(bytes, password: 'demopass');
+      expect(await api.kdbxVersion(reopened), '4.0');
+      await api.closeDatabase(reopened);
+    } finally {
+      await api.closeDatabase(handle);
+      await api.dispose();
+    }
+  });
+
   test('openFromPath unlocks Argon2 database from the worker isolate',
       () async {
     final api = KeePassNativeApi();
@@ -323,7 +351,8 @@ void main() {
       expect(fields[EntryPayloadKeys.protected]['PIN'], isTrue);
       expect(fields[EntryPayloadKeys.expires], '2027-03-01T10:00:00Z');
       expect(
-        (fields[EntryPayloadKeys.attachments] as List).map((item) => item['name']),
+        (fields[EntryPayloadKeys.attachments] as List)
+            .map((item) => item['name']),
         <String>['empty.txt', 'photo.bin'],
       );
       final listed = await api.listEntries(handle, '');
@@ -525,7 +554,8 @@ void main() {
       expect(taggedEntries, hasLength(1));
       final taggedUuid = taggedEntries.single['uuid']! as String;
       final fields = await api.readEntryFields(handle, taggedUuid);
-      expect(fields[EntryPayloadKeys.tags], <String>['work', 'important', '2fa']);
+      expect(
+          fields[EntryPayloadKeys.tags], <String>['work', 'important', '2fa']);
       expect(fields['Password'], '');
       expect(fields[EntryPayloadKeys.protected]['Password'], isTrue);
       expect(await api.readEntryField(handle, taggedUuid, 'Password'),

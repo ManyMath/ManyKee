@@ -21,6 +21,7 @@ import 'entry_history_dialog.dart';
 import 'entry_list.dart';
 import 'group_name_dialog.dart';
 import 'group_tree.dart';
+import 'kdbx4_upgrade_dialog.dart';
 import 'move_dialog.dart';
 import 'save_password_dialog.dart';
 import 'unsaved_changes_dialog.dart';
@@ -61,10 +62,25 @@ class _VaultActions {
   final BuildContext context;
   final ManyKeeVaultState vault;
 
+  /// Says that a KDBX 3.1 vault will be written as KDBX 4, before its first
+  /// save. False if the user cancels.
+  Future<bool> _confirmUpgrade() => confirmKdbx4Upgrade(
+    context,
+    needsUpgrade: vault.needsKdbx4Upgrade,
+    name: vault.lastFilename,
+  );
+
+  /// Called only after [_confirmUpgrade] returned true.
+  Future<void> _upgradeIfNeeded() async {
+    if (vault.needsKdbx4Upgrade) await vault.upgradeToKdbx4();
+  }
+
   Future<bool> saveChanges() async {
+    if (!await _confirmUpgrade() || !context.mounted) return false;
     final password = await showSavePasswordDialog(context);
     if (password == null) return false;
     try {
+      await _upgradeIfNeeded();
       await vault.saveDatabase(password: password);
       if (context.mounted) {
         showMToast(
@@ -81,6 +97,7 @@ class _VaultActions {
   }
 
   Future<void> saveCopyAs() async {
+    if (!await _confirmUpgrade() || !context.mounted) return;
     if (kIsWeb) {
       final password = await showSavePasswordDialog(
         context,
@@ -89,6 +106,7 @@ class _VaultActions {
       );
       if (password == null) return;
       try {
+        await _upgradeIfNeeded();
         await vault.saveCopyAs(
           filePath: _copyFileName(vault.lastFilename),
           password: password,
@@ -129,6 +147,7 @@ class _VaultActions {
     if (password == null) return;
 
     try {
+      await _upgradeIfNeeded();
       await vault.saveCopyAs(
         filePath: _ensureKdbxExtension(selectedPath),
         password: password,

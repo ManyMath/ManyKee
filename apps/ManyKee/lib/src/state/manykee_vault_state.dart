@@ -218,6 +218,15 @@ abstract class ManyKeeVaultState extends VaultState {
   Future<void> removeAttachment(String entryUuid, String name) =>
       throw UnimplementedError('Attachments are not implemented.');
 
+  /// Whether the open vault was read from a KDBX 3.1 file. ManyKee writes
+  /// KDBX 4 only, so every save refuses such a vault until
+  /// [upgradeToKdbx4] is called. The app asks the user before calling it.
+  bool get needsKdbx4Upgrade => false;
+
+  /// Switches the open vault to KDBX 4 in memory, so the next save writes
+  /// KDBX 4. The file on disk changes only when the vault is saved.
+  Future<void> upgradeToKdbx4() async {}
+
   /// Writes a copy of the current in-memory database to [filePath] without
   /// changing the currently-open database path or clearing dirty state.
   Future<void> saveCopyAs({
