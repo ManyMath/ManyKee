@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
@@ -288,6 +289,57 @@ void main() {
       expect(state.isLocked, isFalse);
     },
   );
+
+  testWidgets('save a copy will not replace the open vault', (tester) async {
+    FilePicker.platform = _FakeFilePicker(savePath: '/tmp/vault.kdbx');
+    addTearDown(() => FilePicker.platform = _FakeFilePicker());
+    final state = FakeVaultState(initialFilePath: '/tmp/vault.kdbx');
+    await _unlockVault(tester, state);
+
+    await _openVaultActions(tester);
+    await tester.tap(find.widgetWithText(MButton, 'Save a copy…'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.byType(MDialog), findsNothing);
+    expect(
+      find.text(
+        'Could not save a copy. vault.kdbx is a vault you have open. '
+        'Choose a new file.',
+      ),
+      findsOneWidget,
+    );
+    expect(state.copiedDatabasePaths, isEmpty);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('save a copy will not replace a file the dialog did not name', (
+    tester,
+  ) async {
+    final dir = Directory.systemTemp.createTempSync('manykee-copy-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    File('${dir.path}/backup.kdbx').writeAsStringSync('older backup');
+    FilePicker.platform = _FakeFilePicker(savePath: '${dir.path}/backup');
+    addTearDown(() => FilePicker.platform = _FakeFilePicker());
+    final state = FakeVaultState(initialFilePath: '/tmp/vault.kdbx');
+    await _unlockVault(tester, state);
+
+    await _openVaultActions(tester);
+    await tester.tap(find.widgetWithText(MButton, 'Save a copy…'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(
+      find.text(
+        'Could not save a copy. backup.kdbx already exists. '
+        'Choose another name.',
+      ),
+      findsOneWidget,
+    );
+    expect(state.copiedDatabasePaths, isEmpty);
+    expect(File('${dir.path}/backup.kdbx').readAsStringSync(), 'older backup');
+    await tester.pump(const Duration(seconds: 5));
+  });
 
   testWidgets('dirty lock can be cancelled without losing changes', (
     tester,

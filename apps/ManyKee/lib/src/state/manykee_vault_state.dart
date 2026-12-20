@@ -49,6 +49,10 @@ abstract class ManyKeeVaultState extends VaultState {
   /// the lock screen can offer a quick re-unlock.
   String? get lastFilePath;
 
+  /// Files of every vault open in this window, locked or not. A save must
+  /// never replace one of them with a new file.
+  List<String> get openFilePaths => <String>[?lastFilePath];
+
   /// The open vault's file as it was picked or last saved, where the
   /// platform has no file paths (the browser). Null on native, where
   /// [lastFilePath] is read from disk instead.

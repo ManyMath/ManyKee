@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -248,6 +249,36 @@ void main() {
     expect(find.textContaining('cannot overwrite vault A'), findsOneWidget);
     expect(find.text('Choose destination…'), findsOneWidget);
     expect(find.text(_pathA), findsNothing);
+  });
+
+  testWidgets('refuses a merged copy name that lands on an existing file', (
+    tester,
+  ) async {
+    final dir = Directory.systemTemp.createTempSync('manykee-merge-');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    File('${dir.path}/merged.kdbx').writeAsStringSync('last merge');
+    FilePicker.platform = _FakeFilePicker(
+      pickPath: _pathB,
+      savePath: '${dir.path}/merged',
+    );
+    final service = _FakeMergeService();
+    await _reachConfirmStep(tester, service);
+
+    await tester.ensureVisible(
+      find.widgetWithText(MButton, 'Choose destination…'),
+    );
+    await tester.pump();
+    await tester.tap(find.widgetWithText(MButton, 'Choose destination…'));
+    await tester.pump();
+
+    expect(
+      find.text(
+        'Could not use that file. merged.kdbx already exists. '
+        'Choose another name.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Choose destination…'), findsOneWidget);
   });
 
   testWidgets('refuses to save the merged copy over database B', (

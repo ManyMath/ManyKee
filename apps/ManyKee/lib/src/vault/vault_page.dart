@@ -22,6 +22,7 @@ import 'entry_list.dart';
 import 'group_name_dialog.dart';
 import 'group_tree.dart';
 import 'kdbx4_upgrade_dialog.dart';
+import 'kdbx_save_path.dart';
 import 'move_dialog.dart';
 import 'save_password_dialog.dart';
 import 'unsaved_changes_dialog.dart';
@@ -138,6 +139,20 @@ class _VaultActions {
     }
     if (selectedPath == null) return;
     if (!context.mounted) return;
+    final copyPath = kdbxSavePath(selectedPath);
+    final conflict = kdbxSaveConflict(
+      selected: selectedPath,
+      path: copyPath,
+      openPaths: vault.openFilePaths,
+    );
+    if (conflict != null) {
+      showMToast(
+        context,
+        builder: (_) => Text('Could not save a copy. $conflict'),
+        duration: const Duration(seconds: 4),
+      );
+      return;
+    }
 
     final password = await showSavePasswordDialog(
       context,
@@ -148,10 +163,7 @@ class _VaultActions {
 
     try {
       await _upgradeIfNeeded();
-      await vault.saveCopyAs(
-        filePath: _ensureKdbxExtension(selectedPath),
-        password: password,
-      );
+      await vault.saveCopyAs(filePath: copyPath, password: password);
       if (context.mounted) {
         showMToast(
           context,
@@ -832,9 +844,6 @@ class _HeaderMenuAction extends StatelessWidget {
     );
   }
 }
-
-String _ensureKdbxExtension(String path) =>
-    path.toLowerCase().endsWith('.kdbx') ? path : '$path.kdbx';
 
 String _copyFileName(String? filename) {
   final value = filename == null || filename.trim().isEmpty

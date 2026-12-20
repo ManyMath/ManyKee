@@ -9,6 +9,7 @@ import 'package:manyui/manyui.dart';
 import 'package:manyui_hooks/manyui_hooks.dart';
 
 import '../state/unlock_error_mapper.dart';
+import '../vault/kdbx_save_path.dart';
 import 'merge_service.dart';
 
 /// Pushes [MergeDatabasesPage] onto the navigator.
@@ -360,10 +361,16 @@ class _ConfirmStep extends HookWidget {
         allowedExtensions: const <String>['kdbx'],
       );
       if (path == null) return;
-      final candidate = path.endsWith('.kdbx') ? path : '$path.kdbx';
+      final candidate = kdbxSavePath(path);
       if (service.isSourcePath(candidate)) {
         outputPath.value = null;
         error.value = _sourceOverwriteMessage;
+        return;
+      }
+      final conflict = kdbxSaveConflict(selected: path, path: candidate);
+      if (conflict != null) {
+        outputPath.value = null;
+        error.value = 'Could not use that file. $conflict';
         return;
       }
       error.value = null;

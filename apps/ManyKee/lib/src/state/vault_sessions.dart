@@ -195,6 +195,11 @@ class VaultSessionsController extends ManyKeeVaultState {
   String? get lastFilePath => activeVault.lastFilePath;
 
   @override
+  List<String> get openFilePaths => <String>[
+    for (final session in _sessions) ?session.vault.lastFilePath,
+  ];
+
+  @override
   String? get lastYubiKeySlot => activeVault.lastYubiKeySlot;
 
   @override

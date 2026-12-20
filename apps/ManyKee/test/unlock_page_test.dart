@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
@@ -970,4 +971,48 @@ void main() {
     expect(find.text('Vault root'), findsWidgets);
     expect(find.bySemanticsLabel('New entry'), findsWidgets);
   });
+
+  testWidgets(
+    'create new vault will not replace a file the dialog did not name',
+    (tester) async {
+      final dir = Directory.systemTemp.createTempSync('manykee-create-');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      File('${dir.path}/Personal.kdbx').writeAsStringSync('existing vault');
+      FilePicker.platform = _FakeFilePicker(savePath: '${dir.path}/Personal');
+      addTearDown(() => FilePicker.platform = _FakeFilePicker());
+
+      final state = FakeVaultState();
+      await tester.pumpWidget(appWith(state));
+      await tester.tap(find.text('Create new vault…'));
+      await tester.pump();
+      final dialogFields = find.descendant(
+        of: find.byType(MDialog),
+        matching: find.byType(EditableText),
+      );
+      await tester.enterText(dialogFields.at(0), 'fresh-pass');
+      await tester.enterText(dialogFields.at(1), 'fresh-pass');
+      await tester.pump();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(MDialog),
+          matching: find.text('Create'),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(state.createdDatabasePath, isNull);
+      expect(
+        find.text(
+          'Could not create the vault. Personal.kdbx already exists. '
+          'Choose another name.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        File('${dir.path}/Personal.kdbx').readAsStringSync(),
+        'existing vault',
+      );
+    },
+  );
 }

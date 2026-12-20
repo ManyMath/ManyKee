@@ -15,6 +15,7 @@ import '../state/unlock_error_mapper.dart';
 import '../state/vault_state_provider.dart';
 import '../state/vault_sessions.dart';
 import '../theme_toggle_button.dart';
+import '../vault/kdbx_save_path.dart';
 import '../vault/vault_sessions_dialog.dart';
 
 /// Landing page: open a .kdbx database and unlock it.
@@ -192,7 +193,19 @@ class _UnlockForm extends HookConsumerWidget {
       }
       if (selectedPath == null) return;
 
-      final databasePath = _ensureKdbxExtension(selectedPath);
+      final databasePath = kdbxSavePath(selectedPath);
+      final conflict = kdbxSaveConflict(
+        selected: selectedPath,
+        path: databasePath,
+        openPaths: vault.openFilePaths,
+      );
+      if (conflict != null) {
+        vault.setError(
+          'CREATE_DATABASE_FAILED',
+          'Could not create the vault. $conflict',
+        );
+        return;
+      }
       final databaseName = _filenameForPath(databasePath);
       creating.value = true;
       try {
@@ -761,9 +774,6 @@ class _RecentDatabasesList extends ConsumerWidget {
 MController<String> _usePasswordController() {
   return useMController<String>('');
 }
-
-String _ensureKdbxExtension(String path) =>
-    path.toLowerCase().endsWith('.kdbx') ? path : '$path.kdbx';
 
 String _filenameForPath(String path) {
   final parts = path.split(RegExp(r'[/\\]'));
