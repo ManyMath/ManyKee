@@ -63,6 +63,36 @@ void main() {
     expect(controller.lastFilename, 'first.kdbx');
   });
 
+  test('opening a vault that is already open returns to its session', () async {
+    final created = <FakeVaultState>[];
+    final controller = VaultSessionsController(() {
+      final state = FakeVaultState();
+      created.add(state);
+      return state;
+    });
+    addTearDown(controller.dispose);
+
+    await controller.unlockFromPath(
+      filePath: '/tmp/shared.kdbx',
+      password: 'correct',
+      filename: 'shared.kdbx',
+    );
+    final firstSessionId = controller.activeSessionId;
+    created.first.makeDirty();
+
+    controller.openNewSession();
+    await controller.unlockFromPath(
+      filePath: '/tmp/shared.kdbx',
+      password: 'correct',
+      filename: 'shared.kdbx',
+    );
+
+    expect(controller.activeSessionId, firstSessionId);
+    expect(controller.sessions, hasLength(1));
+    expect(controller.isLocked, isFalse);
+    expect(controller.isDirty, isTrue);
+  });
+
   test('lockCleanSessions leaves dirty sessions open', () async {
     final created = <FakeVaultState>[];
     final controller = VaultSessionsController(() {

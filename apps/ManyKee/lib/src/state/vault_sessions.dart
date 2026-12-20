@@ -246,7 +246,21 @@ class VaultSessionsController extends ManyKeeVaultState {
     String? keyFilePath,
     String? filename,
     String? yubiKeySlot,
-  }) {
+  }) async {
+    // Two sessions on one file would each save over the other's changes,
+    // so opening a file that is already open goes back to its session.
+    final existing = _otherSessionWithFile(filePath);
+    if (existing != null) {
+      final emptyId = _activeSessionId;
+      _activeSessionId = existing.id;
+      final empty = _activeSessionById(emptyId);
+      if (empty.vault.isLocked && !empty.vault.isDirty) {
+        await closeSession(emptyId);
+        _activeSessionId = existing.id;
+      }
+      notifyListeners();
+      if (!existing.vault.isLocked) return;
+    }
     return activeVault.unlockFromPath(
       filePath: filePath,
       password: password,
@@ -496,6 +510,16 @@ class VaultSessionsController extends ManyKeeVaultState {
   }
 
   _VaultSession get _activeSession => _activeSessionById(_activeSessionId);
+
+  _VaultSession? _otherSessionWithFile(String filePath) {
+    for (final session in _sessions) {
+      if (session.id != _activeSessionId &&
+          session.vault.lastFilePath == filePath) {
+        return session;
+      }
+    }
+    return null;
+  }
 
   _VaultSession _activeSessionById(String id) {
     for (final session in _sessions) {
