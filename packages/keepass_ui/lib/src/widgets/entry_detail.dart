@@ -250,19 +250,19 @@ class _EntryDetailState extends State<EntryDetail> {
               ),
               if (widget.onEditEntry != null)
                 IconButton(
-                  tooltip: 'Edit Entry',
+                  tooltip: 'Edit entry',
                   onPressed: widget.onEditEntry,
                   icon: const Icon(Icons.edit_outlined),
                 ),
               if (widget.onMoveEntry != null)
                 IconButton(
-                  tooltip: 'Move Entry',
+                  tooltip: 'Move entry',
                   onPressed: widget.onMoveEntry,
                   icon: const Icon(Icons.drive_file_move_outline),
                 ),
               if (widget.onDeleteEntry != null)
                 IconButton(
-                  tooltip: 'Delete Entry',
+                  tooltip: 'Delete entry',
                   onPressed: widget.onDeleteEntry,
                   icon: const Icon(Icons.delete_outline),
                 ),

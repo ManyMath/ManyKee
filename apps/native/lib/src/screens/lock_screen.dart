@@ -59,20 +59,20 @@ class _NativeLockScreenState extends State<NativeLockScreen> {
           message.contains('padding')) {
         widget.vaultState.setError(
           'WRONG_PASSWORD',
-          'Incorrect password. Please try again.',
+          'Could not unlock the vault. Check the password.',
         );
         _passwordController.clear();
         _passwordFocusNode.requestFocus();
       } else {
         widget.vaultState.setError(
           'PARSE_ERROR',
-          'Failed to open database: ${e.message}',
+          'Could not open the vault.',
         );
       }
     } catch (e, stack) {
       developer.log('Re-unlock failed (unexpected): $e',
           name: 'ManyKee', error: e, stackTrace: stack);
-      widget.vaultState.setError('UNKNOWN', e.toString());
+      widget.vaultState.setError('UNKNOWN', 'Could not open the vault.');
     } finally {
       if (mounted) setState(() => _isDecrypting = false);
     }
@@ -98,7 +98,7 @@ class _NativeLockScreenState extends State<NativeLockScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  'Vault Locked',
+                  'Vault locked',
                   style: textTheme.titleLarge,
                   textAlign: TextAlign.center,
                 ),
@@ -123,7 +123,7 @@ class _NativeLockScreenState extends State<NativeLockScreen> {
                   focusNode: _passwordFocusNode,
                   obscureText: _obscurePassword,
                   decoration: InputDecoration(
-                    labelText: 'Master Password',
+                    labelText: 'Master password',
                     border: const OutlineInputBorder(),
                     suffixIcon: IconButton(
                       icon: Icon(
@@ -162,7 +162,7 @@ class _NativeLockScreenState extends State<NativeLockScreen> {
                               color: Colors.white,
                             ),
                           )
-                        : const Text('Unlock Vault'),
+                        : const Text('Unlock vault'),
                   ),
                 ),
                 if (_isDecrypting)
@@ -173,7 +173,7 @@ class _NativeLockScreenState extends State<NativeLockScreen> {
                 const SizedBox(height: Spacing.md),
                 TextButton(
                   onPressed: () => widget.vaultState.openDifferentFile(),
-                  child: const Text('Open Different File'),
+                  child: const Text('Open another file'),
                 ),
               ],
             ),

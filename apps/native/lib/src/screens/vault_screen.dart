@@ -140,7 +140,7 @@ class _NativeVaultScreenState extends State<NativeVaultScreen> {
   void _showActionError(Object error) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Could not complete entry action: $error')),
+      const SnackBar(content: Text('Could not change the entry.')),
     );
   }
 
@@ -158,14 +158,14 @@ class _NativeVaultScreenState extends State<NativeVaultScreen> {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Vault saved')),
+        const SnackBar(content: Text('Vault saved.')),
       );
     } catch (error) {
       if (!mounted) {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not save vault: $error')),
+        const SnackBar(content: Text('Could not save the vault.')),
       );
     }
   }
@@ -222,8 +222,8 @@ class _NativeVaultScreenState extends State<NativeVaultScreen> {
   Future<void> _createEntry() async {
     final result = await showEntryFormDialog(
       context,
-      title: 'Create Entry',
-      submitLabel: 'Create Entry',
+      title: 'New entry',
+      submitLabel: 'Create',
     );
     if (result == null) {
       return;
@@ -256,8 +256,8 @@ class _NativeVaultScreenState extends State<NativeVaultScreen> {
       final fields = await widget.vaultState.readEntryFields(entry.uuid);
       final result = await showEntryFormDialog(
         context,
-        title: 'Edit Entry',
-        submitLabel: 'Save Entry',
+        title: 'Edit entry',
+        submitLabel: 'Save',
         initialFields: fields,
         customFields: _extractCustomFields(fields),
         protectedCustomFields: _extractProtectedCustomFields(fields),
@@ -342,12 +342,12 @@ class _NativeVaultScreenState extends State<NativeVaultScreen> {
       actions: [
         IconButton(
           icon: const Icon(Icons.save_outlined),
-          tooltip: 'Save Vault',
+          tooltip: 'Save vault',
           onPressed: widget.vaultState.isDirty ? _saveVault : null,
         ),
         IconButton(
           icon: const Icon(Icons.lock_outline),
-          tooltip: 'Lock Vault',
+          tooltip: 'Lock vault',
           onPressed: _lockVault,
         ),
         IconButton(
@@ -380,7 +380,7 @@ class _NativeVaultScreenState extends State<NativeVaultScreen> {
       entries: widget.vaultState.entries,
       selectedEntry: widget.vaultState.selectedEntry,
       onEntrySelected: _onEntrySelected,
-      groupName: widget.vaultState.selectedGroup?.name ?? 'All Entries',
+      groupName: widget.vaultState.selectedGroup?.name ?? 'All entries',
       clipboardManager: _clipboardManager,
       fetchPassword: _fetchPassword,
       onCreateEntry: _createEntry,
@@ -539,12 +539,12 @@ class _NativeVaultScreenState extends State<NativeVaultScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.save_outlined),
-            tooltip: 'Save Vault',
+            tooltip: 'Save vault',
             onPressed: widget.vaultState.isDirty ? _saveVault : null,
           ),
           IconButton(
             icon: const Icon(Icons.lock_outline),
-            tooltip: 'Lock Vault',
+            tooltip: 'Lock vault',
             onPressed: _lockVault,
           ),
           IconButton(

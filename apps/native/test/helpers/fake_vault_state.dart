@@ -134,7 +134,7 @@ class FakeVaultState extends VaultState {
     final entryUuid = 'e${_nextEntryId++}';
     final entry = VaultEntry(
       uuid: entryUuid,
-      title: 'New Entry',
+      title: 'New entry',
       username: '',
       url: '',
     );

@@ -136,7 +136,7 @@ Future<bool> showEntryDeleteConfirmation(BuildContext context) async {
             style: FilledButton.styleFrom(
               backgroundColor: Theme.of(dialogContext).colorScheme.error,
             ),
-            child: const Text('Delete Entry'),
+            child: const Text('Delete entry'),
           ),
         ],
       );
@@ -505,7 +505,7 @@ class _MoveEntryDialogState extends State<_MoveEntryDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Move Entry', style: Theme.of(context).textTheme.titleLarge),
+          Text('Move entry', style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: Spacing.lg),
           DropdownButtonFormField<String>(
             initialValue: _selectedUuid,
@@ -537,7 +537,7 @@ class _MoveEntryDialogState extends State<_MoveEntryDialog> {
                 onPressed: _selectedUuid == null
                     ? null
                     : () => Navigator.of(context).pop(_selectedUuid),
-                child: const Text('Move Entry'),
+                child: const Text('Move entry'),
               ),
             ],
           ),

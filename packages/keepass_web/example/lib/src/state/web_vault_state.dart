@@ -244,7 +244,8 @@ class WebVaultState extends VaultState {
   }) async {
     if (_unlockedWithChallengeResponse) {
       throw UnsupportedError(
-        'Saving YubiKey-protected databases is not supported on web yet.',
+        'Could not save the vault. The web app cannot save a vault that '
+        'needs a YubiKey.',
       );
     }
     if (password.isEmpty) {

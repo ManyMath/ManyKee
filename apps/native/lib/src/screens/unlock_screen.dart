@@ -76,7 +76,7 @@ class _NativeUnlockScreenState extends State<NativeUnlockScreen> {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['kdbx'],
-      dialogTitle: 'Choose KDBX File',
+      dialogTitle: 'Choose a vault file',
     );
     if (result != null && result.files.isNotEmpty) {
       setState(() {
@@ -90,7 +90,7 @@ class _NativeUnlockScreenState extends State<NativeUnlockScreen> {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['key', 'keyx', 'xml'],
-      dialogTitle: 'Choose Key File',
+      dialogTitle: 'Choose key file',
     );
     if (result != null && result.files.isNotEmpty) {
       setState(() {
@@ -121,12 +121,12 @@ class _NativeUnlockScreenState extends State<NativeUnlockScreen> {
       if (message.contains('yubikey') || message.contains('challenge')) {
         widget.vaultState.setError(
           'YUBIKEY_ERROR',
-          'YubiKey communication failed: ${e.message}',
+          'Could not reach the YubiKey. Reconnect it and try again.',
         );
       } else if (message.contains('disconnect')) {
         widget.vaultState.setError(
           'YUBIKEY_DISCONNECTED',
-          'YubiKey was disconnected. Please reconnect and try again.',
+          'Could not reach the YubiKey. Reconnect it and try again.',
         );
       } else if (message.contains('password') ||
           message.contains('key') ||
@@ -135,7 +135,7 @@ class _NativeUnlockScreenState extends State<NativeUnlockScreen> {
           message.contains('padding')) {
         widget.vaultState.setError(
           'WRONG_PASSWORD',
-          'Incorrect password. Please try again.',
+          'Could not unlock the vault. Check the password.',
         );
         _passwordController.clear();
         _passwordFocusNode.requestFocus();
@@ -144,24 +144,24 @@ class _NativeUnlockScreenState extends State<NativeUnlockScreen> {
           message.contains('cannot open')) {
         widget.vaultState.setError(
           'FILE_NOT_FOUND',
-          'File not found: ${_filePath ?? _filename ?? 'selected file'}\n'
-              '${e.message}',
+          'Could not find ${_filePath ?? _filename ?? 'the selected file'}.',
         );
       } else if (message.contains('permission') || message.contains('denied')) {
         widget.vaultState.setError(
           'PERMISSION_DENIED',
-          'Permission denied. Check file permissions and try again.',
+          'Could not open the file. Check that ManyKee is allowed to read '
+          'it.',
         );
       } else if (message.contains('locked') || message.contains('in use')) {
         widget.vaultState.setError(
           'FILE_LOCKED',
-          'File is locked by another process. Close other applications using '
-              'this file and try again.',
+          'Could not open the file because another app is using it. Close '
+          'that app and try again.',
         );
       } else if (message.contains('header') || message.contains('corrupt')) {
         widget.vaultState.setError(
           'CORRUPT_HEADER',
-          'Database header is corrupted. The file may be damaged.',
+          'Could not open the file. Its header is damaged.',
         );
       } else if (message.contains('kdbx') &&
           (message.contains('version') ||
@@ -169,7 +169,7 @@ class _NativeUnlockScreenState extends State<NativeUnlockScreen> {
               message.contains('not a'))) {
         widget.vaultState.setError(
           'NOT_KDBX4',
-          'This is not a KDBX 4.x database. ManyKee requires KDBX 4 format.',
+          'Could not open the file. ManyKee opens KDBX 4 files only.',
         );
       } else if (message.contains('key file') &&
           (message.contains('invalid') ||
@@ -177,18 +177,18 @@ class _NativeUnlockScreenState extends State<NativeUnlockScreen> {
               message.contains('parse'))) {
         widget.vaultState.setError(
           'KEY_FILE_INVALID',
-          'Key file could not be read. Check the file and try again.',
+          'Could not read the key file.',
         );
       } else {
         widget.vaultState.setError(
           'PARSE_ERROR',
-          'Failed to open database: ${e.message}',
+          'Could not open the vault.',
         );
       }
     } catch (e, stack) {
       developer.log('Unlock failed (unexpected): $e',
           name: 'ManyKee', error: e, stackTrace: stack);
-      widget.vaultState.setError('UNKNOWN', e.toString());
+      widget.vaultState.setError('UNKNOWN', 'Could not open the vault.');
     } finally {
       if (mounted) {
         setState(() {
@@ -227,7 +227,7 @@ class _NativeUnlockScreenState extends State<NativeUnlockScreen> {
                   child: OutlinedButton.icon(
                     onPressed: _isDecrypting ? null : _pickDatabase,
                     icon: const Icon(Icons.folder_open),
-                    label: Text(_filename ?? 'Choose KDBX File'),
+                    label: Text(_filename ?? 'Choose a vault file'),
                   ),
                 ),
                 const SizedBox(height: Spacing.lg),
@@ -236,7 +236,7 @@ class _NativeUnlockScreenState extends State<NativeUnlockScreen> {
                   focusNode: _passwordFocusNode,
                   obscureText: _obscurePassword,
                   decoration: InputDecoration(
-                    labelText: 'Master Password',
+                    labelText: 'Master password',
                     border: const OutlineInputBorder(),
                     suffixIcon: IconButton(
                       icon: Icon(
@@ -272,7 +272,7 @@ class _NativeUnlockScreenState extends State<NativeUnlockScreen> {
                           size: 18,
                         ),
                         const SizedBox(width: Spacing.xs),
-                        const Text('Key File (optional)'),
+                        const Text('Key file (optional)'),
                       ],
                     ),
                   ),
@@ -285,7 +285,7 @@ class _NativeUnlockScreenState extends State<NativeUnlockScreen> {
                       child: OutlinedButton.icon(
                         onPressed: _isDecrypting ? null : _pickKeyFile,
                         icon: const Icon(Icons.key),
-                        label: Text(_keyFilename ?? 'Choose Key File'),
+                        label: Text(_keyFilename ?? 'Choose key file'),
                       ),
                     ),
                   ),
@@ -311,7 +311,7 @@ class _NativeUnlockScreenState extends State<NativeUnlockScreen> {
                             : Icons.check_box_outline_blank,
                         size: 18,
                       ),
-                      label: const Text('Use YubiKey'),
+                      label: const Text('Use a YubiKey'),
                     ),
                 ],
                 if (widget.vaultState.errorMessage != null) ...[
@@ -340,7 +340,7 @@ class _NativeUnlockScreenState extends State<NativeUnlockScreen> {
                               color: Colors.white,
                             ),
                           )
-                        : const Text('Unlock Vault'),
+                        : const Text('Unlock vault'),
                   ),
                 ),
                 if (_isDecrypting)

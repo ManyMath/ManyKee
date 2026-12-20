@@ -11,7 +11,7 @@ const TEST_PASSWORD = 'demopass';
 const SEMANTICS_QUERY = '?e2e_semantics=1';
 // Error text the unlock screen shows when opening fails.
 const UNLOCK_ERROR =
-  /Failed to open database|Incorrect password|WASM_ERROR|WORKER_ERROR|INIT_FAILED/;
+  /Could not open the vault|Could not unlock the vault|WASM_ERROR|WORKER_ERROR|INIT_FAILED/;
 
 const CENTER_X = 640;
 const UNLOCK = {
@@ -351,14 +351,14 @@ await page.keyboard.press('Backspace');
     // Click the button itself: a stray click on "Open in full tab" would hide
     // this tab, which also locks the vault (idle_timer.dart) but leaves
     // Flutter without frames for the rest of the run.
-    await clickAccessibilityNode(page, client, 'Lock Vault', { role: 'button' });
+    await clickAccessibilityNode(page, client, 'Lock vault', { role: 'button' });
 
     await waitForAccessibility(
       page,
       ({ nodes, text }) =>
-        text.includes('Vault Locked') &&
-        !!findAccessibilityNode(nodes, 'Master Password', 'textbox') &&
-        !findAccessibilityNode(nodes, 'Lock Vault', 'button'),
+        text.includes('Vault locked') &&
+        !!findAccessibilityNode(nodes, 'Master password', 'textbox') &&
+        !findAccessibilityNode(nodes, 'Lock vault', 'button'),
     );
     expect(await page.evaluate(() => document.visibilityState)).toBe('visible');
   });
@@ -367,12 +367,12 @@ await page.keyboard.press('Backspace');
     await waitForAccessibility(
       page,
       ({ nodes, text }) =>
-        !!findAccessibilityNode(nodes, 'Master Password', 'textbox') &&
-        !!findAccessibilityNode(nodes, 'Unlock Vault', 'button') &&
+        !!findAccessibilityNode(nodes, 'Master password', 'textbox') &&
+        !!findAccessibilityNode(nodes, 'Unlock vault', 'button') &&
         text.includes('test_with_entries.kdbx'),
     );
 
-    await typeIntoTextbox(page, client, 'Master Password', 'not-the-password');
+    await typeIntoTextbox(page, client, 'Master password', 'not-the-password');
     await page.keyboard.press('Enter');
 
     const { nodes } = await waitForAccessibility(
@@ -380,19 +380,19 @@ await page.keyboard.press('Backspace');
       ({ text }) => UNLOCK_ERROR.test(text),
       { timeout: 30000, interval: 500 },
     );
-    expect(findAccessibilityNode(nodes, 'Lock Vault', 'button')).toBeUndefined();
+    expect(findAccessibilityNode(nodes, 'Lock vault', 'button')).toBeUndefined();
   }, 45000);
 
   // Runs right after the failed attempt above: the second unlock must reuse
   // the initialized worker rather than race a fresh one.
   it('re-unlocks from lock screen with pre-filled filename', async () => {
-    await typeIntoTextbox(page, client, 'Master Password', TEST_PASSWORD);
+    await typeIntoTextbox(page, client, 'Master password', TEST_PASSWORD);
     await page.keyboard.press('Enter');
 
     const { text } = await waitForAccessibility(
       page,
       ({ nodes }) =>
-        !!findAccessibilityNode(nodes, 'Lock Vault', 'button') &&
+        !!findAccessibilityNode(nodes, 'Lock vault', 'button') &&
         !!findAccessibilityNode(nodes, 'Search entries...', 'textbox'),
       { timeout: 45000, interval: 500 },
     );

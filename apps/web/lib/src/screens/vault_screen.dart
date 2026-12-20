@@ -124,7 +124,7 @@ class _VaultScreenState extends State<VaultScreen> {
   void _showActionError(Object error) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Could not complete entry action: $error')),
+      const SnackBar(content: Text('Could not change the entry.')),
     );
   }
 
@@ -142,14 +142,14 @@ class _VaultScreenState extends State<VaultScreen> {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Vault saved')),
+        const SnackBar(content: Text('Vault saved.')),
       );
     } catch (error) {
       if (!mounted) {
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not save vault: $error')),
+        const SnackBar(content: Text('Could not save the vault.')),
       );
     }
   }
@@ -157,8 +157,8 @@ class _VaultScreenState extends State<VaultScreen> {
   Future<void> _createEntry() async {
     final result = await showEntryFormDialog(
       context,
-      title: 'Create Entry',
-      submitLabel: 'Create Entry',
+      title: 'New entry',
+      submitLabel: 'Create',
     );
     if (result == null) {
       return;
@@ -191,8 +191,8 @@ class _VaultScreenState extends State<VaultScreen> {
       final fields = await widget.vaultState.readEntryFields(entry.uuid);
       final result = await showEntryFormDialog(
         context,
-        title: 'Edit Entry',
-        submitLabel: 'Save Entry',
+        title: 'Edit entry',
+        submitLabel: 'Save',
         initialFields: fields,
         customFields: _extractCustomFields(fields),
         protectedCustomFields: _extractProtectedCustomFields(fields),
@@ -337,7 +337,7 @@ class _VaultScreenState extends State<VaultScreen> {
             ),
             IconButton(
               icon: const Icon(Icons.save_outlined),
-              tooltip: 'Save Vault',
+              tooltip: 'Save vault',
               onPressed: widget.vaultState.isDirty ? _saveVault : null,
             ),
             // Open full page button (extension context only).
@@ -350,7 +350,7 @@ class _VaultScreenState extends State<VaultScreen> {
             // Lock button.
             IconButton(
               icon: const Icon(Icons.lock_outline),
-              tooltip: 'Lock Vault',
+              tooltip: 'Lock vault',
               onPressed: () => widget.vaultState.lock(),
             ),
           ],
@@ -518,7 +518,7 @@ class _VaultScreenState extends State<VaultScreen> {
                       selectedEntry: vaultState.selectedEntry,
                       onEntrySelected: _onEntrySelected,
                       groupName:
-                          vaultState.selectedGroup?.name ?? 'All Entries',
+                          vaultState.selectedGroup?.name ?? 'All entries',
                       clipboardManager: _clipboardManager,
                       fetchPassword: _fetchPassword,
                       onCreateEntry: _createEntry,
@@ -574,7 +574,7 @@ class _VaultScreenState extends State<VaultScreen> {
                   entries: vaultState.entries,
                   selectedEntry: vaultState.selectedEntry,
                   onEntrySelected: _onEntrySelected,
-                  groupName: vaultState.selectedGroup?.name ?? 'All Entries',
+                  groupName: vaultState.selectedGroup?.name ?? 'All entries',
                   clipboardManager: _clipboardManager,
                   fetchPassword: _fetchPassword,
                   onCreateEntry: _createEntry,

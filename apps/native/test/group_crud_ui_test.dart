@@ -55,10 +55,10 @@ void main() {
       await pumpApp(tester);
 
       await openGroupMenu(tester, 'General');
-      await tester.tap(find.text('New Subgroup'));
+      await tester.tap(find.text('New subgroup'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField), 'Projects');
-      await tester.tap(find.text('Create Group').last);
+      await tester.tap(find.text('Create').last);
       await tester.pumpAndSettle();
 
       expect(groupLabel('Projects'), findsOneWidget);
@@ -73,10 +73,10 @@ void main() {
       await pumpApp(tester);
 
       await openGroupMenu(tester, 'Subgroup');
-      await tester.tap(find.text('Rename Group'));
+      await tester.tap(find.text('Rename group'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField), 'Renamed Subgroup');
-      await tester.tap(find.text('Save Group').last);
+      await tester.tap(find.text('Save').last);
       await tester.pumpAndSettle();
 
       expect(groupLabel('Renamed Subgroup'), findsOneWidget);
@@ -88,13 +88,13 @@ void main() {
       await pumpApp(tester);
 
       await openGroupMenu(tester, 'Subgroup');
-      await tester.tap(find.text('Move Group'));
+      await tester.tap(find.text('Move group'));
       await tester.pumpAndSettle();
       await tester.tap(find.byType(DropdownButtonFormField<String>));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Email').last);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Move Group').last);
+      await tester.tap(find.text('Move group').last);
       await tester.pumpAndSettle();
 
       expect(vaultState.parentOfGroup('g1a'), 'g2');
@@ -105,9 +105,9 @@ void main() {
       await pumpApp(tester);
 
       await openGroupMenu(tester, 'Finance');
-      await tester.tap(find.text('Delete Group'));
+      await tester.tap(find.text('Delete group'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Delete Group').last);
+      await tester.tap(find.text('Delete group').last);
       await tester.pumpAndSettle();
 
       expect(groupLabel('Finance'), findsNothing);

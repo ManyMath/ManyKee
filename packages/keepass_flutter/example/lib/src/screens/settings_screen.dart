@@ -46,16 +46,13 @@ class SettingsScreen extends StatelessWidget {
               SwitchListTile(
                 title: const Text('Lock when backgrounded'),
                 subtitle: const Text(
-                  'Lock vault when app is minimized or sent to background',
+                  'Lock the open vault when the app is hidden or paused.',
                 ),
                 value: settingsState.lockOnBackground,
                 onChanged: (v) => settingsState.setLockOnBackground(v),
               ),
               ListTile(
                 title: const Text('Clipboard auto-clear'),
-                subtitle: const Text(
-                  'Choose how long copied secrets stay on the clipboard',
-                ),
                 trailing: DropdownButton<int>(
                   value: settingsState.clipboardAutoClearSeconds,
                   onChanged: (v) {
@@ -72,9 +69,9 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
               SwitchListTile(
-                title: const Text('Paste-once clipboard'),
+                title: const Text('Clear clipboard on resume'),
                 subtitle: const Text(
-                  'Clear copied secrets when you return to the app',
+                  'Clear copied secrets when you return to the app.',
                 ),
                 value: settingsState.clipboardPasteOnce,
                 onChanged: (v) => settingsState.setClipboardPasteOnce(v),

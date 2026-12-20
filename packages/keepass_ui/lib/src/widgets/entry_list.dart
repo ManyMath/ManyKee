@@ -66,7 +66,7 @@ class EntryList extends StatelessWidget {
                 TextButton.icon(
                   onPressed: onCreateEntry,
                   icon: const Icon(Icons.add),
-                  label: const Text('New Entry'),
+                  label: const Text('New entry'),
                 ),
               ],
             ],

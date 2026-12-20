@@ -102,7 +102,7 @@ void main() {
         isA<UnsupportedError>().having(
           (e) => e.message,
           'message',
-          contains('YubiKey-protected databases is not supported on web'),
+          contains('The web app cannot save a vault that needs a YubiKey'),
         ),
       ),
     );

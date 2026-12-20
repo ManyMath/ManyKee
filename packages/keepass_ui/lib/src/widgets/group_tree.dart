@@ -155,8 +155,8 @@ class _GroupTreeState extends State<GroupTree> {
   Future<void> _createGroup(VaultGroup parentGroup) async {
     final name = await showGroupNameDialog(
       context,
-      title: 'Create Group',
-      submitLabel: 'Create Group',
+      title: 'New group',
+      submitLabel: 'Create',
       label: 'Group name',
     );
     if (name == null) {
@@ -191,8 +191,8 @@ class _GroupTreeState extends State<GroupTree> {
   Future<void> _renameGroup(VaultGroup group) async {
     final name = await showGroupNameDialog(
       context,
-      title: 'Rename Group',
-      submitLabel: 'Save Group',
+      title: 'Rename group',
+      submitLabel: 'Save',
       label: 'Group name',
       initialValue: group.name,
     );
@@ -457,7 +457,7 @@ Future<bool> showGroupDeleteConfirmation(BuildContext context) async {
             style: FilledButton.styleFrom(
               backgroundColor: Theme.of(dialogContext).colorScheme.error,
             ),
-            child: const Text('Delete Group'),
+            child: const Text('Delete group'),
           ),
         ],
       );
@@ -501,7 +501,7 @@ class _MoveGroupDialogState extends State<_MoveGroupDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Move Group', style: titleStyle),
+          Text('Move group', style: titleStyle),
           const SizedBox(height: Spacing.lg),
           DropdownButtonFormField<String>(
             initialValue: _selectedGroupUuid,
@@ -533,7 +533,7 @@ class _MoveGroupDialogState extends State<_MoveGroupDialog> {
               const SizedBox(width: Spacing.sm),
               FilledButton(
                 onPressed: () => Navigator.of(context).pop(_selectedGroupUuid),
-                child: const Text('Move Group'),
+                child: const Text('Move group'),
               ),
             ],
           ),
@@ -649,19 +649,19 @@ class _GroupTile extends StatelessWidget {
                   itemBuilder: (context) => const [
                     PopupMenuItem<_GroupAction>(
                       value: _GroupAction.create,
-                      child: Text('New Subgroup'),
+                      child: Text('New subgroup'),
                     ),
                     PopupMenuItem<_GroupAction>(
                       value: _GroupAction.rename,
-                      child: Text('Rename Group'),
+                      child: Text('Rename group'),
                     ),
                     PopupMenuItem<_GroupAction>(
                       value: _GroupAction.move,
-                      child: Text('Move Group'),
+                      child: Text('Move group'),
                     ),
                     PopupMenuItem<_GroupAction>(
                       value: _GroupAction.delete,
-                      child: Text('Delete Group'),
+                      child: Text('Delete group'),
                     ),
                   ],
                 ),

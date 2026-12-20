@@ -11,8 +11,8 @@ void main() {
           builder: (context) => ElevatedButton(
             onPressed: () => showEntryFormDialog(
               context,
-              title: 'Edit Entry',
-              submitLabel: 'Save Entry',
+              title: 'Edit entry',
+              submitLabel: 'Save',
               customFields: const {'PIN': '1234'},
               protectedCustomFields: const {'PIN'},
             ),
@@ -46,8 +46,8 @@ void main() {
           builder: (context) => ElevatedButton(
             onPressed: () => showEntryFormDialog(
               context,
-              title: 'Edit Entry',
-              submitLabel: 'Save Entry',
+              title: 'Edit entry',
+              submitLabel: 'Save',
               // Scrubbed, as the web/WASM backend returns for a protected
               // field it never sent plaintext for.
               customFields: const {'PIN': ''},
@@ -87,8 +87,8 @@ void main() {
           builder: (context) => ElevatedButton(
             onPressed: () => showEntryFormDialog(
               context,
-              title: 'Edit Entry',
-              submitLabel: 'Save Entry',
+              title: 'Edit entry',
+              submitLabel: 'Save',
               // No 'Password' key at all -- as scrubbed by the web/WASM
               // backend.
               initialFields: const {'Title': 'Example'},
@@ -131,8 +131,8 @@ void main() {
           builder: (context) => ElevatedButton(
             onPressed: () => showEntryFormDialog(
               context,
-              title: 'Edit Entry',
-              submitLabel: 'Save Entry',
+              title: 'Edit entry',
+              submitLabel: 'Save',
               initialFields: const {'Title': 'Example'},
               fetchFieldValue: (key) async => 'fetched-value',
             ),
@@ -162,8 +162,8 @@ void main() {
           builder: (context) => ElevatedButton(
             onPressed: () => showEntryFormDialog(
               context,
-              title: 'Edit Entry',
-              submitLabel: 'Save Entry',
+              title: 'Edit entry',
+              submitLabel: 'Save',
               customFields: const {'Security Question': 'first pet'},
             ),
             child: const Text('open'),

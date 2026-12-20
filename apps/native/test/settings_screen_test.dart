@@ -31,7 +31,7 @@ void main() {
       await pumpScreen(tester);
 
       expect(find.text('Clipboard auto-clear'), findsOneWidget);
-      expect(find.text('Paste-once clipboard'), findsOneWidget);
+      expect(find.text('Clear clipboard on resume'), findsOneWidget);
       // There is no biometric or autofill provider, so no switches that
       // could never be turned on.
       expect(find.text('Biometric unlock'), findsNothing);
@@ -45,7 +45,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester
-          .tap(find.widgetWithText(SwitchListTile, 'Paste-once clipboard'));
+          .tap(find.widgetWithText(SwitchListTile, 'Clear clipboard on resume'));
       await tester.pumpAndSettle();
 
       expect(settingsState.clipboardAutoClearSeconds, 10);

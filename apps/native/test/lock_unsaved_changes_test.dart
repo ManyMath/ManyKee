@@ -47,7 +47,7 @@ void main() {
   ) async {
     await pumpScreen(tester);
 
-    await tester.tap(find.byTooltip('Lock Vault'));
+    await tester.tap(find.byTooltip('Lock vault'));
     await tester.pumpAndSettle();
     expect(find.text('Unsaved changes'), findsOneWidget);
 
@@ -62,7 +62,7 @@ void main() {
   testWidgets('Discard locks the dirty vault', (tester) async {
     await pumpScreen(tester);
 
-    await tester.tap(find.byTooltip('Lock Vault'));
+    await tester.tap(find.byTooltip('Lock vault'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Discard'));
     await tester.pumpAndSettle();

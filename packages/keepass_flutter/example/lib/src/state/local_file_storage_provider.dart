@@ -42,7 +42,7 @@ class LocalFileStorageProvider implements StorageProvider {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: const <String>['kdbx'],
-      dialogTitle: 'Choose KDBX File',
+      dialogTitle: 'Choose a vault file',
     );
     final picked =
         result?.files.isNotEmpty == true ? result!.files.single : null;

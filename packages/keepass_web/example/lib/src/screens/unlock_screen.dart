@@ -99,7 +99,7 @@ class _UnlockScreenState extends State<UnlockScreen> {
         _passwordFocusNode.requestFocus();
       }
     } catch (e) {
-      widget.vaultState.setError('UNKNOWN', e.toString());
+      widget.vaultState.setError('UNKNOWN', 'Could not open the vault.');
     } finally {
       if (mounted) {
         setState(() {
@@ -184,7 +184,7 @@ class _UnlockScreenState extends State<UnlockScreen> {
                     onPressed: _dbBytes != null
                         ? () => setState(() => _wizardStep = 1)
                         : null,
-                    child: const Text('Continue to Credentials'),
+                    child: const Text('Continue'),
                   ),
                 ),
               ],
@@ -201,7 +201,7 @@ class _UnlockScreenState extends State<UnlockScreen> {
                 _buildProgressBar(context),
                 const SizedBox(height: Spacing.md),
                 Text(
-                  'Decrypting...',
+                  'Unlocking…',
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
               ],
@@ -218,7 +218,7 @@ class _UnlockScreenState extends State<UnlockScreen> {
       return Column(
         children: [
           Text(
-            'Vault Locked',
+            'Vault locked',
             style: theme.textTheme.titleLarge,
             textAlign: TextAlign.center,
           ),
@@ -256,7 +256,7 @@ class _UnlockScreenState extends State<UnlockScreen> {
     }
 
     return FilePickerButton(
-      label: 'Choose KDBX File',
+      label: 'Choose a vault file',
       accept: '.kdbx',
       selectedFilename: _dbFilename,
       onFilePicked: (filename, bytes) {
@@ -275,7 +275,7 @@ class _UnlockScreenState extends State<UnlockScreen> {
       focusNode: _passwordFocusNode,
       obscureText: _obscurePassword,
       decoration: InputDecoration(
-        labelText: 'Master Password',
+        labelText: 'Master password',
         border: const OutlineInputBorder(),
         suffixIcon: IconButton(
           icon: Icon(
@@ -302,10 +302,11 @@ class _UnlockScreenState extends State<UnlockScreen> {
 
     String displayMessage;
     if (errorCode == 'WRONG_PASSWORD') {
-      displayMessage = 'Incorrect password. Please try again.';
+      displayMessage = 'Could not unlock the vault. Check the password.';
     } else if (errorCode == 'CORRUPT_FILE' || errorCode == 'PARSE_ERROR') {
       displayMessage =
-          'This file could not be read. It may be corrupted or not a KDBX 4.x database.';
+          'Could not open the file. It is not a KeePass database, or it is '
+          'damaged.';
     } else {
       displayMessage = errorMessage;
     }
@@ -328,7 +329,7 @@ class _UnlockScreenState extends State<UnlockScreen> {
         alignment: Alignment.centerLeft,
         child: TextButton(
           onPressed: () => setState(() => _showKeyFile = true),
-          child: const Text('Add Key File'),
+          child: const Text('Add key file'),
         ),
       );
     }
@@ -337,7 +338,7 @@ class _UnlockScreenState extends State<UnlockScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         FilePickerButton(
-          label: 'Choose Key File',
+          label: 'Choose key file',
           accept: '.key,.keyx,.xml',
           selectedFilename: _keyFilename,
           onFilePicked: (filename, bytes) {
@@ -376,7 +377,7 @@ class _UnlockScreenState extends State<UnlockScreen> {
       child: TextButton.icon(
         onPressed: _requestYubiKey,
         icon: const Icon(Icons.key),
-        label: const Text('Use YubiKey'),
+        label: const Text('Use a YubiKey'),
       ),
     );
   }
@@ -393,7 +394,7 @@ class _UnlockScreenState extends State<UnlockScreen> {
     } catch (e) {
       widget.vaultState.setError(
         'WEBUSB_DENIED',
-        'YubiKey access was denied. Please allow USB device access and try again.',
+        'Could not use the YubiKey. Allow USB access to it and try again.',
       );
       setState(() {});
     }
@@ -413,8 +414,8 @@ class _UnlockScreenState extends State<UnlockScreen> {
               }
             : null,
         child: _isDecrypting
-            ? const Text('Decrypting...')
-            : const Text('Unlock Vault'),
+            ? const Text('Unlocking…')
+            : const Text('Unlock vault'),
       ),
     );
   }

@@ -269,13 +269,13 @@ async function openVault(page, client, baseUrl, options = {}) {
   await waitForAccessibility(
     page,
     ({ nodes }) =>
-      !!findAccessibilityNode(nodes, 'Choose KDBX File', 'button') &&
-      !!findAccessibilityNode(nodes, 'Master Password', 'textbox') &&
-      !!findAccessibilityNode(nodes, 'Unlock Vault', 'button'),
+      !!findAccessibilityNode(nodes, 'Choose a vault file', 'button') &&
+      !!findAccessibilityNode(nodes, 'Master password', 'textbox') &&
+      !!findAccessibilityNode(nodes, 'Unlock vault', 'button'),
   );
 
   const chooserPromise = page.waitForFileChooser({ timeout: 10000 });
-  await clickAccessibilityNode(page, client, 'Choose KDBX File', {
+  await clickAccessibilityNode(page, client, 'Choose a vault file', {
     role: 'button',
   });
   const chooser = await chooserPromise;
@@ -287,15 +287,15 @@ async function openVault(page, client, baseUrl, options = {}) {
     { timeout: 10000 },
   );
 
-  await typeIntoTextbox(page, client, 'Master Password', password);
-  await clickAccessibilityNode(page, client, 'Unlock Vault', {
+  await typeIntoTextbox(page, client, 'Master password', password);
+  await clickAccessibilityNode(page, client, 'Unlock vault', {
     role: 'button',
   });
 
   return waitForAccessibility(
     page,
     ({ nodes, text }) =>
-      !!findAccessibilityNode(nodes, 'Lock Vault', 'button') &&
+      !!findAccessibilityNode(nodes, 'Lock vault', 'button') &&
       !!findAccessibilityNode(nodes, 'Search entries...', 'textbox') &&
       (!expectedText || text.includes(expectedText)),
     { timeout: 45000, interval: 500 },
@@ -398,7 +398,7 @@ async function saveAndReopenCurrentVault(
   expectedText,
 ) {
   clearDownloadDirectory();
-  await clickNamedNode(page, client, 'Save Vault', { roles: ['button'] });
+  await clickNamedNode(page, client, 'Save vault', { roles: ['button'] });
   await waitForAccessibility(
     page,
     ({ text }) => text.includes('Confirm master password'),
@@ -408,7 +408,7 @@ async function saveAndReopenCurrentVault(
   const saveState = await waitForAccessibility(
     page,
     ({ text }) =>
-      text.includes('Vault saved') || text.includes('Could not save vault'),
+      text.includes('Vault saved.') || text.includes('Could not save the vault.'),
     { timeout: 30000, interval: 500 },
   );
   if (saveState.text.includes('Could not save vault')) {
@@ -480,7 +480,7 @@ async function openSettings(page, client) {
     page,
     ({ nodes }) =>
       !!findAccessibilityNode(nodes, /Clipboard auto-clear/) &&
-      !!findAccessibilityNode(nodes, /Paste-once clipboard/),
+      !!findAccessibilityNode(nodes, /Clear clipboard on resume/),
     { timeout: 10000 },
   );
 }
@@ -568,9 +568,9 @@ describe('ManyKee Standalone Web Vault', () => {
     await waitForAccessibility(
       page,
       ({ nodes }) =>
-        !!findAccessibilityNode(nodes, 'Choose KDBX File', 'button') &&
-        !!findAccessibilityNode(nodes, 'Master Password', 'textbox') &&
-        !!findAccessibilityNode(nodes, 'Unlock Vault', 'button'),
+        !!findAccessibilityNode(nodes, 'Choose a vault file', 'button') &&
+        !!findAccessibilityNode(nodes, 'Master password', 'textbox') &&
+        !!findAccessibilityNode(nodes, 'Unlock vault', 'button'),
     );
 
     unlockScreenHash = hash(await page.screenshot({ encoding: 'binary' }));
@@ -578,7 +578,7 @@ describe('ManyKee Standalone Web Vault', () => {
 
   it('uploads a KDBX file via file picker', async () => {
     const chooserPromise = page.waitForFileChooser({ timeout: 10000 });
-    await clickAccessibilityNode(page, client, 'Choose KDBX File', {
+    await clickAccessibilityNode(page, client, 'Choose a vault file', {
       role: 'button',
     });
     const chooser = await chooserPromise;
@@ -592,15 +592,15 @@ describe('ManyKee Standalone Web Vault', () => {
   });
 
   it('enters password and unlocks vault', async () => {
-    await typeIntoTextbox(page, client, 'Master Password', TEST_PASSWORD);
-    await clickAccessibilityNode(page, client, 'Unlock Vault', {
+    await typeIntoTextbox(page, client, 'Master password', TEST_PASSWORD);
+    await clickAccessibilityNode(page, client, 'Unlock vault', {
       role: 'button',
     });
 
     const { text } = await waitForAccessibility(
       page,
       ({ nodes, text }) =>
-        !!findAccessibilityNode(nodes, 'Lock Vault', 'button') &&
+        !!findAccessibilityNode(nodes, 'Lock vault', 'button') &&
         !!findAccessibilityNode(nodes, 'Search entries...', 'textbox') &&
         text.includes('Sample Entry #2'),
       { timeout: 30000, interval: 500 },
@@ -721,15 +721,15 @@ describe('ManyKee Standalone Web Vault', () => {
   it('locks vault and returns to lock screen', async () => {
     const beforeLock = hash(await page.screenshot({ encoding: 'binary' }));
 
-    await clickAccessibilityNode(page, client, 'Lock Vault', {
+    await clickAccessibilityNode(page, client, 'Lock vault', {
       role: 'button',
     });
 
     const lockState = await waitForAccessibility(
       page,
       ({ nodes, text }) =>
-        !!findAccessibilityNode(nodes, 'Unlock Vault', 'button') &&
-        !!findAccessibilityNode(nodes, 'Master Password', 'textbox') &&
+        !!findAccessibilityNode(nodes, 'Unlock vault', 'button') &&
+        !!findAccessibilityNode(nodes, 'Master password', 'textbox') &&
         text.includes('test_with_entries.kdbx'),
       { timeout: 10000 },
     );
@@ -751,7 +751,7 @@ describe('ManyKee Standalone Web Vault', () => {
 
     const settingsState = await openSettings(page, client);
     expect(settingsState.text).toContain('Clipboard auto-clear');
-    expect(settingsState.text).toContain('Paste-once clipboard');
+    expect(settingsState.text).toContain('Clear clipboard on resume');
     expect(settingsState.text).not.toContain('Biometric unlock');
     expect(settingsState.text).not.toContain('Autofill');
 
@@ -761,7 +761,7 @@ describe('ManyKee Standalone Web Vault', () => {
       /Clipboard auto-clear.*30 seconds/,
       '10 seconds',
     );
-    await clickNamedNode(page, client, /Paste-once clipboard/, {
+    await clickNamedNode(page, client, /Clear clipboard on resume/, {
       roles: ['switch', 'checkbox', 'button', 'group', 'text'],
     });
     await clickNamedNode(page, client, 'Back', { roles: ['button'] });
@@ -791,13 +791,13 @@ describe('ManyKee Standalone Web Vault', () => {
   it('E2E-01: creates a new entry in the standalone web vault', async () => {
     await openVault(page, client, baseUrl, { expectedText: 'Sample Entry #2' });
 
-    await clickNamedNode(page, client, 'New Entry', { roles: ['button'] });
+    await clickNamedNode(page, client, 'New entry', { roles: ['button'] });
     await typeIntoTextbox(page, client, 'Title', 'Web Created Entry');
     await typeIntoTextbox(page, client, 'Username', 'web-user');
     await typeIntoTextbox(page, client, 'Password', 'web-pass');
     await typeIntoTextbox(page, client, 'URL', 'https://created.example');
     await typeIntoTextbox(page, client, 'Notes', 'Created in Puppeteer');
-    await clickNamedNode(page, client, 'Create Entry', { roles: ['button'] });
+    await clickNamedNode(page, client, 'Create', { roles: ['button'] });
 
     const createdState = await waitForAccessibility(
       page,
@@ -813,10 +813,10 @@ describe('ManyKee Standalone Web Vault', () => {
     await clickAccessibilityNode(page, client, /Sample Entry #2/, {
       role: 'group',
     });
-    await clickNamedNode(page, client, 'Edit Entry', { roles: ['button'] });
+    await clickNamedNode(page, client, 'Edit entry', { roles: ['button'] });
     await typeIntoTextbox(page, client, 'Title', 'Edited Web Entry');
     await typeIntoTextbox(page, client, 'URL', 'https://edited.example');
-    await clickNamedNode(page, client, 'Save Entry', { roles: ['button'] });
+    await clickNamedNode(page, client, 'Save', { roles: ['button'] });
 
     const editedState = await waitForAccessibility(
       page,
@@ -835,12 +835,12 @@ describe('ManyKee Standalone Web Vault', () => {
     await clickAccessibilityNode(page, client, /Sample Entry #3/, {
       role: 'group',
     });
-    await clickNamedNode(page, client, 'Delete Entry', { roles: ['button'] });
+    await clickNamedNode(page, client, 'Delete entry', { roles: ['button'] });
     // Wait for the confirmation, or the second click can land on the
     // detail pane's Delete Entry button while the dialog is still opening.
     await waitForAccessibility(page, ({ nodes }) =>
       nodes.some((node) => node.role === 'alertdialog'));
-    await clickNamedNode(page, client, 'Delete Entry', {
+    await clickNamedNode(page, client, 'Delete entry', {
       roles: ['button', 'text'],
     });
 
@@ -857,7 +857,7 @@ describe('ManyKee Standalone Web Vault', () => {
     await clickAccessibilityNode(page, client, /Sample Entry #2/, {
       role: 'group',
     });
-    await clickNamedNode(page, client, 'Move Entry', { roles: ['button'] });
+    await clickNamedNode(page, client, 'Move entry', { roles: ['button'] });
     // The embedded Material dropdown is currently absent from Flutter's AX
     // tree and focus traversal. Its visible field is at the dialog center.
     // Anchor the pointer to the actual dialog bounds, then require the exact
@@ -870,7 +870,7 @@ describe('ManyKee Standalone Web Vault', () => {
     await clickNamedNode(page, client, /Internet$/, {
       roles: ['menuitem', 'option', 'button', 'group', 'StaticText'],
     });
-    await clickNamedNode(page, client, 'Move Entry', { roles: ['button'] });
+    await clickNamedNode(page, client, 'Move entry', { roles: ['button'] });
     await waitForAccessibility(
       page,
       ({ nodes }) =>
@@ -898,11 +898,11 @@ describe('ManyKee Standalone Web Vault', () => {
     });
 
     await clickGroupActions(page, client, 'Level1Group');
-    await clickNamedNode(page, client, 'New Subgroup', {
+    await clickNamedNode(page, client, 'New subgroup', {
       roles: ['menuitem', 'button', 'text'],
     });
     await typeIntoTextbox(page, client, 'Group name', 'Projects');
-    await clickNamedNode(page, client, 'Create Group', { roles: ['button'] });
+    await clickNamedNode(page, client, 'Create', { roles: ['button'] });
 
     const createdState = await waitForAccessibility(
       page,
@@ -932,11 +932,11 @@ describe('ManyKee Standalone Web Vault', () => {
     });
 
     await clickGroupActions(page, client, 'Level2Group');
-    await clickNamedNode(page, client, 'Rename Group', {
+    await clickNamedNode(page, client, 'Rename group', {
       roles: ['menuitem', 'button', 'text'],
     });
     await typeIntoTextbox(page, client, 'Group name', 'Renamed Level2');
-    await clickNamedNode(page, client, 'Save Group', { roles: ['button'] });
+    await clickNamedNode(page, client, 'Save', { roles: ['button'] });
 
     const renamedState = await waitForAccessibility(
       page,
@@ -963,10 +963,10 @@ describe('ManyKee Standalone Web Vault', () => {
     });
 
     await clickGroupActions(page, client, 'Level2Group');
-    await clickNamedNode(page, client, 'Delete Group', {
+    await clickNamedNode(page, client, 'Delete group', {
       roles: ['menuitem', 'button', 'text'],
     });
-    await clickNamedNode(page, client, 'Delete Group', {
+    await clickNamedNode(page, client, 'Delete group', {
       roles: ['button', 'text'],
     });
 
@@ -995,11 +995,11 @@ describe('ManyKee Standalone Web Vault', () => {
       expectedText: 'CustomFieldsEntry',
     });
 
-    await clickNamedNode(page, client, 'New Entry', { roles: ['button'] });
+    await clickNamedNode(page, client, 'New entry', { roles: ['button'] });
     await typeIntoTextbox(page, client, 'Title', 'Persisted Web Entry');
     await typeIntoTextbox(page, client, 'Username', 'persisted-user');
     await typeIntoTextbox(page, client, 'Password', 'persisted-pass');
-    await clickNamedNode(page, client, 'Create Entry', { roles: ['button'] });
+    await clickNamedNode(page, client, 'Create', { roles: ['button'] });
     await waitForAccessibility(
       page,
       ({ text }) => text.includes('Persisted Web Entry'),
@@ -1024,11 +1024,11 @@ describe('ManyKee Standalone Web Vault', () => {
     });
 
     await clickGroupActions(page, client, 'Level1Group');
-    await clickNamedNode(page, client, 'New Subgroup', {
+    await clickNamedNode(page, client, 'New subgroup', {
       roles: ['menuitem', 'button', 'text'],
     });
     await typeIntoTextbox(page, client, 'Group name', 'Target Parent');
-    await clickNamedNode(page, client, 'Create Group', { roles: ['button'] });
+    await clickNamedNode(page, client, 'Create', { roles: ['button'] });
     await waitForAccessibility(
       page,
       ({ text }) => text.includes('Target Parent'),
@@ -1036,7 +1036,7 @@ describe('ManyKee Standalone Web Vault', () => {
     );
 
     await clickGroupActions(page, client, 'Level2Group');
-    await clickNamedNode(page, client, 'Move Group', {
+    await clickNamedNode(page, client, 'Move group', {
       roles: ['menuitem', 'button', 'text'],
     });
     await sleep(500);
@@ -1044,7 +1044,7 @@ describe('ManyKee Standalone Web Vault', () => {
     await page.keyboard.press('Space');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
-    await clickNamedNode(page, client, 'Move Group', {
+    await clickNamedNode(page, client, 'Move group', {
       roles: ['button', 'text'],
     });
 

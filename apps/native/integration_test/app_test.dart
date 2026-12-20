@@ -100,16 +100,16 @@ Future<bool> pumpUntilFound(
 }
 
 Finder _chooseDatabaseButton() =>
-    find.widgetWithText(OutlinedButton, 'Choose KDBX File');
+    find.widgetWithText(OutlinedButton, 'Choose a vault file');
 
 Finder _chooseKeyFileButton() =>
-    find.widgetWithText(OutlinedButton, 'Choose Key File');
+    find.widgetWithText(OutlinedButton, 'Choose key file');
 
 Finder _unlockVaultButton() =>
-    find.widgetWithText(FilledButton, 'Unlock Vault');
+    find.widgetWithText(FilledButton, 'Unlock vault');
 
 Finder _openDifferentFileButton() =>
-    find.widgetWithText(TextButton, 'Open Different File');
+    find.widgetWithText(TextButton, 'Open another file');
 
 Finder _searchField() => find.byWidgetPredicate(
       (widget) =>
@@ -175,7 +175,7 @@ Future<void> _saveVault(
   WidgetTester tester, {
   required String password,
 }) async {
-  await _tapControl(tester, find.byTooltip('Save Vault'));
+  await _tapControl(tester, find.byTooltip('Save vault'));
   expect(
     await pumpUntilFound(tester, find.text('Confirm master password')),
     isTrue,
@@ -191,7 +191,7 @@ Future<void> _saveVault(
 
   final saved = await pumpUntilFound(
     tester,
-    find.text('Vault saved'),
+    find.text('Vault saved.'),
     timeout: const Duration(seconds: 30),
   );
   expect(saved, isTrue, reason: 'Save action should complete successfully');
@@ -203,12 +203,12 @@ Future<void> _saveVaultAndReload(
 }) async {
   await _saveVault(tester, password: password);
 
-  await _tapControl(tester, find.byTooltip('Lock Vault'));
+  await _tapControl(tester, find.byTooltip('Lock vault'));
   await tester.pumpAndSettle();
-  expect(find.text('Vault Locked'), findsOneWidget);
+  expect(find.text('Vault locked'), findsOneWidget);
 
   await tester.enterText(
-    find.widgetWithText(TextField, 'Master Password'),
+    find.widgetWithText(TextField, 'Master password'),
     password,
   );
   await tester.pumpAndSettle();
@@ -216,7 +216,7 @@ Future<void> _saveVaultAndReload(
 
   final reopened = await pumpUntilFound(
     tester,
-    find.byTooltip('Lock Vault'),
+    find.byTooltip('Lock vault'),
     timeout: const Duration(seconds: 120),
   );
   expect(reopened, isTrue, reason: 'Vault should reopen after save + lock');
@@ -313,7 +313,7 @@ Future<SettingsState> unlockVault(
 
     await _tapControl(
       tester,
-      find.widgetWithText(TextButton, 'Key File (optional)'),
+      find.widgetWithText(TextButton, 'Key file (optional)'),
     );
     await tester.pumpAndSettle();
     await _tapControl(tester, _chooseKeyFileButton());
@@ -321,7 +321,7 @@ Future<SettingsState> unlockVault(
   }
 
   await tester.enterText(
-    find.widgetWithText(TextField, 'Master Password'),
+    find.widgetWithText(TextField, 'Master password'),
     password,
   );
   await tester.pumpAndSettle();
@@ -329,7 +329,7 @@ Future<SettingsState> unlockVault(
 
   final opened = await pumpUntilFound(
     tester,
-    find.byTooltip('Lock Vault'),
+    find.byTooltip('Lock vault'),
     timeout: timeout,
   );
   expect(opened, isTrue, reason: 'Vault should open after correct password');
@@ -358,14 +358,14 @@ void main() {
       await tester.pumpAndSettle(const Duration(seconds: 5));
 
       expect(find.text('ManyKee'), findsOneWidget);
-      expect(find.text('Choose KDBX File'), findsOneWidget);
+      expect(find.text('Choose a vault file'), findsOneWidget);
     });
 
     testWidgets('unlocks vault with correct password', (tester) async {
       await unlockVault(tester);
 
       expect(find.text('General'), findsWidgets);
-      expect(find.byTooltip('Lock Vault'), findsOneWidget);
+      expect(find.byTooltip('Lock vault'), findsOneWidget);
     });
 
     testWidgets('unlocks password-plus-key-file database', (tester) async {
@@ -375,7 +375,7 @@ void main() {
         keyFileName: 'test_db_kdbx4_with_keyfile_v2.keyx',
       );
 
-      expect(find.byTooltip('Lock Vault'), findsOneWidget);
+      expect(find.byTooltip('Lock vault'), findsOneWidget);
       expect(find.byType(CircleAvatar), findsWidgets);
     });
 
@@ -395,7 +395,7 @@ void main() {
       await _tapControl(tester, _chooseDatabaseButton());
       await tester.pumpAndSettle();
       await tester.enterText(
-        find.widgetWithText(TextField, 'Master Password'),
+        find.widgetWithText(TextField, 'Master password'),
         'wrongpassword',
       );
       await tester.pumpAndSettle();
@@ -411,7 +411,7 @@ void main() {
           find.text('Incorrect password. Please try again.'), findsOneWidget);
 
       await tester.enterText(
-        find.widgetWithText(TextField, 'Master Password'),
+        find.widgetWithText(TextField, 'Master password'),
         'demopass',
       );
       await tester.pumpAndSettle();
@@ -419,7 +419,7 @@ void main() {
 
       final reopened = await pumpUntilFound(
         tester,
-        find.byTooltip('Lock Vault'),
+        find.byTooltip('Lock vault'),
         timeout: const Duration(seconds: 120),
       );
       expect(reopened, isTrue, reason: 'Vault should open after retry');
@@ -434,13 +434,13 @@ void main() {
       await unlockVault(tester);
 
       expect(find.text('General'), findsWidgets);
-      expect(find.byTooltip('Lock Vault'), findsOneWidget);
+      expect(find.byTooltip('Lock vault'), findsOneWidget);
     });
 
     testWidgets('shows app bar with lock and settings buttons', (tester) async {
       await unlockVault(tester);
 
-      expect(find.byTooltip('Lock Vault'), findsOneWidget);
+      expect(find.byTooltip('Lock vault'), findsOneWidget);
       expect(find.byTooltip('Settings'), findsOneWidget);
     });
 
@@ -721,10 +721,10 @@ void main() {
     testWidgets('lock returns to lock screen', (tester) async {
       await unlockVault(tester);
 
-      await tester.tap(find.byTooltip('Lock Vault'));
+      await tester.tap(find.byTooltip('Lock vault'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Vault Locked'), findsOneWidget);
+      expect(find.text('Vault locked'), findsOneWidget);
       // Filename should be displayed on lock screen.
       expect(find.text('test_db_with_password.kdbx'), findsOneWidget);
     });
@@ -733,13 +733,13 @@ void main() {
       await unlockVault(tester);
 
       // Lock.
-      await tester.tap(find.byTooltip('Lock Vault'));
+      await tester.tap(find.byTooltip('Lock vault'));
       await tester.pumpAndSettle();
-      expect(find.text('Vault Locked'), findsOneWidget);
+      expect(find.text('Vault locked'), findsOneWidget);
 
       // Re-unlock.
       await tester.enterText(
-        find.widgetWithText(TextField, 'Master Password'),
+        find.widgetWithText(TextField, 'Master password'),
         'demopass',
       );
       await tester.pumpAndSettle();
@@ -747,7 +747,7 @@ void main() {
 
       final reopened = await pumpUntilFound(
         tester,
-        find.byTooltip('Lock Vault'),
+        find.byTooltip('Lock vault'),
         timeout: const Duration(seconds: 120),
       );
       expect(reopened, isTrue, reason: 'Vault should re-open from lock screen');
@@ -758,12 +758,12 @@ void main() {
         (tester) async {
       await unlockVault(tester);
 
-      await tester.tap(find.byTooltip('Lock Vault'));
+      await tester.tap(find.byTooltip('Lock vault'));
       await tester.pumpAndSettle();
-      expect(find.text('Vault Locked'), findsOneWidget);
+      expect(find.text('Vault locked'), findsOneWidget);
 
       await tester.enterText(
-        find.widgetWithText(TextField, 'Master Password'),
+        find.widgetWithText(TextField, 'Master password'),
         'wrongpassword',
       );
       await tester.pumpAndSettle();
@@ -779,7 +779,7 @@ void main() {
           find.text('Incorrect password. Please try again.'), findsOneWidget);
 
       await tester.enterText(
-        find.widgetWithText(TextField, 'Master Password'),
+        find.widgetWithText(TextField, 'Master password'),
         'demopass',
       );
       await tester.pumpAndSettle();
@@ -787,7 +787,7 @@ void main() {
 
       final reopened = await pumpUntilFound(
         tester,
-        find.byTooltip('Lock Vault'),
+        find.byTooltip('Lock vault'),
         timeout: const Duration(seconds: 120),
       );
       expect(reopened, isTrue,
@@ -801,27 +801,27 @@ void main() {
 
       final entriesBefore = find.byType(CircleAvatar).evaluate().length;
       expect(entriesBefore, greaterThan(0));
-      expect(find.byTooltip('Lock Vault'), findsOneWidget);
+      expect(find.byTooltip('Lock vault'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Lock Vault'));
+      await tester.tap(find.byTooltip('Lock vault'));
       await tester.pumpAndSettle();
-      expect(find.text('Vault Locked'), findsOneWidget);
+      expect(find.text('Vault locked'), findsOneWidget);
 
       await tester.enterText(
-        find.widgetWithText(TextField, 'Master Password'),
+        find.widgetWithText(TextField, 'Master password'),
         'demopass',
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Unlock Vault'));
+      await tester.tap(find.text('Unlock vault'));
 
       final reopened = await pumpUntilFound(
         tester,
-        find.byTooltip('Lock Vault'),
+        find.byTooltip('Lock vault'),
         timeout: const Duration(seconds: 120),
       );
       expect(reopened, isTrue);
       expect(find.byType(CircleAvatar).evaluate().length, greaterThan(0));
-      expect(find.byTooltip('Lock Vault'), findsOneWidget);
+      expect(find.byTooltip('Lock vault'), findsOneWidget);
     });
   });
 
@@ -845,7 +845,7 @@ void main() {
       await _tapControl(tester, _chooseDatabaseButton());
       await tester.pumpAndSettle();
       await tester.enterText(
-        find.widgetWithText(TextField, 'Master Password'),
+        find.widgetWithText(TextField, 'Master password'),
         'demopass',
       );
       await tester.pumpAndSettle();
@@ -853,7 +853,7 @@ void main() {
 
       final opened = await pumpUntilFound(
         tester,
-        find.byTooltip('Lock Vault'),
+        find.byTooltip('Lock vault'),
         timeout: const Duration(seconds: 120),
       );
       expect(opened, isTrue);
@@ -862,7 +862,7 @@ void main() {
 
       final locked = await pumpUntilFound(
         tester,
-        find.text('Vault Locked'),
+        find.text('Vault locked'),
         timeout: const Duration(seconds: 10),
       );
       expect(locked, isTrue);
@@ -916,7 +916,7 @@ void main() {
         password: 'testpass123',
       );
 
-      await _tapControl(tester, find.text('New Entry'));
+      await _tapControl(tester, find.text('New entry'));
       await tester.pumpAndSettle();
 
       final fields = find.byType(TextFormField);
@@ -926,7 +926,7 @@ void main() {
       await tester.enterText(fields.at(3), 'https://created.example');
       await tester.enterText(
           fields.at(4), 'Created in native integration test');
-      await _tapControl(tester, find.text('Create Entry').last);
+      await _tapControl(tester, find.text('Create').last);
       await tester.pumpAndSettle();
 
       expect(find.text('Created Integration Entry'), findsWidgets);
@@ -953,13 +953,13 @@ void main() {
 
       await _tapControl(tester, find.text('CustomFieldsEntry').first);
       await tester.pumpAndSettle();
-      await _tapControl(tester, find.byTooltip('Edit Entry'));
+      await _tapControl(tester, find.byTooltip('Edit entry'));
       await tester.pumpAndSettle();
 
       final fields = find.byType(TextFormField);
       await tester.enterText(fields.at(0), 'Edited Integration Entry');
       await tester.enterText(fields.at(2), 'UpdatedPass!23');
-      await _tapControl(tester, find.text('Save Entry').last);
+      await _tapControl(tester, find.text('Save').last);
       await tester.pumpAndSettle();
 
       expect(find.text('Edited Integration Entry'), findsWidgets);
@@ -969,7 +969,7 @@ void main() {
       await _tapControl(tester, find.text('Edited Integration Entry').last);
       final editEntryFound = await pumpUntilFound(
         tester,
-        find.byTooltip('Edit Entry'),
+        find.byTooltip('Edit entry'),
         timeout: const Duration(seconds: 10),
       );
       expect(editEntryFound, isTrue);
@@ -1006,9 +1006,9 @@ void main() {
 
       await _tapControl(tester, find.text('CustomFieldsEntry').first);
       await tester.pumpAndSettle();
-      await _tapControl(tester, find.byTooltip('Delete Entry'));
+      await _tapControl(tester, find.byTooltip('Delete entry'));
       await tester.pumpAndSettle();
-      await _tapControl(tester, find.text('Delete Entry').last);
+      await _tapControl(tester, find.text('Delete entry').last);
       await tester.pumpAndSettle();
 
       expect(find.text('CustomFieldsEntry'), findsNothing);
@@ -1035,13 +1035,13 @@ void main() {
 
       await _tapControl(tester, find.text('CustomFieldsEntry').first);
       await tester.pumpAndSettle();
-      await _tapControl(tester, find.byTooltip('Move Entry'));
+      await _tapControl(tester, find.byTooltip('Move entry'));
       await tester.pumpAndSettle();
       await _tapControl(tester, find.byType(DropdownButtonFormField<String>));
       await tester.pumpAndSettle();
       await _tapControl(tester, find.textContaining('Level2Group').last);
       await tester.pumpAndSettle();
-      await _tapControl(tester, find.text('Move Entry').last);
+      await _tapControl(tester, find.text('Move entry').last);
       await tester.pumpAndSettle();
 
       expect(find.text('CustomFieldsEntry'), findsNothing);
@@ -1069,10 +1069,10 @@ void main() {
       );
 
       await _openGroupMenu(tester, 'Level1Group');
-      await _tapControl(tester, find.text('New Subgroup'));
+      await _tapControl(tester, find.text('New subgroup'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField), 'Projects');
-      await _tapControl(tester, find.text('Create Group').last);
+      await _tapControl(tester, find.text('Create').last);
       await tester.pumpAndSettle();
 
       expect(_groupLabel('Projects'), findsOneWidget);
@@ -1098,10 +1098,10 @@ void main() {
       );
 
       await _openGroupMenu(tester, 'Level2Group');
-      await _tapControl(tester, find.text('Rename Group'));
+      await _tapControl(tester, find.text('Rename group'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField), 'Renamed Level2');
-      await _tapControl(tester, find.text('Save Group').last);
+      await _tapControl(tester, find.text('Save').last);
       await tester.pumpAndSettle();
 
       expect(_groupLabel('Renamed Level2'), findsOneWidget);
@@ -1135,9 +1135,9 @@ void main() {
       );
 
       await _openGroupMenu(tester, 'Level2Group');
-      await _tapControl(tester, find.text('Delete Group'));
+      await _tapControl(tester, find.text('Delete group'));
       await tester.pumpAndSettle();
-      await _tapControl(tester, find.text('Delete Group').last);
+      await _tapControl(tester, find.text('Delete group').last);
       await tester.pumpAndSettle();
 
       expect(_groupLabel('Level2Group'), findsNothing);
@@ -1163,20 +1163,20 @@ void main() {
       );
 
       await _openGroupMenu(tester, 'Level1Group');
-      await _tapControl(tester, find.text('New Subgroup'));
+      await _tapControl(tester, find.text('New subgroup'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField), 'Target Parent');
-      await _tapControl(tester, find.text('Create Group').last);
+      await _tapControl(tester, find.text('Create').last);
       await tester.pumpAndSettle();
 
       await _openGroupMenu(tester, 'Level2Group');
-      await _tapControl(tester, find.text('Move Group'));
+      await _tapControl(tester, find.text('Move group'));
       await tester.pumpAndSettle();
       await _tapControl(tester, find.byType(DropdownButtonFormField<String>));
       await tester.pumpAndSettle();
       await _tapControl(tester, find.textContaining('Target Parent').last);
       await tester.pumpAndSettle();
-      await _tapControl(tester, find.text('Move Group').last);
+      await _tapControl(tester, find.text('Move group').last);
       await tester.pumpAndSettle();
 
       expect(_groupLabel('Target Parent'), findsOneWidget);
@@ -1333,9 +1333,9 @@ void main() {
       await unlockVault(tester);
 
       // Lock vault.
-      await tester.tap(find.byTooltip('Lock Vault'));
+      await tester.tap(find.byTooltip('Lock vault'));
       await tester.pumpAndSettle();
-      expect(find.text('Vault Locked'), findsOneWidget);
+      expect(find.text('Vault locked'), findsOneWidget);
 
       // Tap "Open Different File".
       await _tapControl(tester, _openDifferentFileButton());
@@ -1343,7 +1343,7 @@ void main() {
 
       // Should return to the initial unlock screen.
       expect(find.text('ManyKee'), findsOneWidget);
-      expect(find.text('Choose KDBX File'), findsOneWidget);
+      expect(find.text('Choose a vault file'), findsOneWidget);
     });
   });
 
@@ -1381,7 +1381,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.enterText(
-        find.widgetWithText(TextField, 'Master Password'),
+        find.widgetWithText(TextField, 'Master password'),
         'demopass',
       );
       await tester.pumpAndSettle();
@@ -1396,7 +1396,7 @@ void main() {
         }
       }
 
-      final useYubiKey = find.widgetWithText(TextButton, 'Use YubiKey');
+      final useYubiKey = find.widgetWithText(TextButton, 'Use a YubiKey');
       if (useYubiKey.evaluate().isNotEmpty) {
         await _tapControl(tester, useYubiKey);
         await tester.pumpAndSettle();
@@ -1407,12 +1407,12 @@ void main() {
       // Wait for vault or error.
       for (var i = 0; i < 60; i++) {
         await tester.pump(const Duration(milliseconds: 500));
-        if (find.byTooltip('Lock Vault').evaluate().isNotEmpty) break;
+        if (find.byTooltip('Lock vault').evaluate().isNotEmpty) break;
         if (find.byType(SelectableText).evaluate().isNotEmpty) break;
       }
       await tester.pumpAndSettle();
 
-      final ykUnlocked = find.byTooltip('Lock Vault').evaluate().isNotEmpty;
+      final ykUnlocked = find.byTooltip('Lock vault').evaluate().isNotEmpty;
       for (final e in find.byType(SelectableText).evaluate()) {
         final w = e.widget as SelectableText;
         if (w.data != null && w.data!.isNotEmpty) {
@@ -1449,7 +1449,7 @@ void main() {
         return;
       }
 
-      final useYubiKey = find.text('Use YubiKey');
+      final useYubiKey = find.text('Use a YubiKey');
       expect(
         useYubiKey,
         findsOneWidget,
@@ -1466,7 +1466,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.enterText(
-        find.widgetWithText(TextField, 'Master Password'),
+        find.widgetWithText(TextField, 'Master password'),
         'demopass',
       );
       await tester.pumpAndSettle();

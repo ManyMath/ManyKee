@@ -47,9 +47,6 @@ class SettingsScreen extends StatelessWidget {
               ),
               ListTile(
                 title: const Text('Clipboard auto-clear'),
-                subtitle: const Text(
-                  'Choose how long copied secrets stay on the clipboard',
-                ),
                 trailing: DropdownButton<int>(
                   value: settingsState.clipboardAutoClearSeconds,
                   onChanged: (value) {
@@ -66,9 +63,9 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
               SwitchListTile(
-                title: const Text('Paste-once clipboard'),
+                title: const Text('Clear clipboard on resume'),
                 subtitle: const Text(
-                  'Clear copied secrets when you return to the app',
+                  'Clear copied secrets when you return to the app.',
                 ),
                 value: settingsState.clipboardPasteOnce,
                 onChanged: (value) =>

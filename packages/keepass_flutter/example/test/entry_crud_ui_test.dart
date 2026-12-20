@@ -33,7 +33,7 @@ void main() {
     testWidgets('creates an entry with generated password', (tester) async {
       await pumpApp(tester);
 
-      await tester.tap(find.text('New Entry'));
+      await tester.tap(find.text('New entry'));
       await tester.pumpAndSettle();
 
       final fields = find.byType(TextFormField);
@@ -41,7 +41,7 @@ void main() {
       await tester.enterText(fields.at(1), 'created-user');
       await tester.tap(find.byTooltip('Generate password'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Create Entry').last);
+      await tester.tap(find.text('Create').last);
       await tester.pumpAndSettle();
 
       expect(find.text('Created Entry'), findsWidgets);
@@ -64,19 +64,19 @@ void main() {
       await tester.tap(find.text('Sample Entry').first);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byTooltip('Edit Entry'));
+      await tester.tap(find.byTooltip('Edit entry'));
       await tester.pumpAndSettle();
 
       final fields = find.byType(TextFormField);
       await tester.enterText(fields.at(1), 'updated-user');
-      await tester.tap(find.text('Save Entry').last);
+      await tester.tap(find.text('Save').last);
       await tester.pumpAndSettle();
 
       expect(find.text('updated-user'), findsWidgets);
 
-      await tester.tap(find.byTooltip('Delete Entry'));
+      await tester.tap(find.byTooltip('Delete entry'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Delete Entry'));
+      await tester.tap(find.text('Delete entry'));
       await tester.pumpAndSettle();
 
       expect(find.text('Sample Entry'), findsNothing);

@@ -71,16 +71,16 @@ void main() {
     );
     await tester.pump();
 
-    await tester.tap(find.text('Choose KDBX File'));
+    await tester.tap(find.text('Choose a vault file'));
     await tester.pumpAndSettle();
 
     await tester.enterText(
-      find.widgetWithText(TextField, 'Master Password'),
+      find.widgetWithText(TextField, 'Master password'),
       'demopass',
     );
     await tester.pump();
 
-    await tester.tap(find.text('Unlock Vault'));
+    await tester.tap(find.text('Unlock vault'));
     await tester.pump();
 
     expect(vaultState.unlockCalls, 1);

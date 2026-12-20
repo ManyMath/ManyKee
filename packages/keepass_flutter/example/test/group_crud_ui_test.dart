@@ -55,10 +55,10 @@ void main() {
       await pumpApp(tester);
 
       await openGroupMenu(tester, 'General');
-      await tester.tap(find.text('New Subgroup'));
+      await tester.tap(find.text('New subgroup'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField), 'Projects');
-      await tester.tap(find.text('Create Group').last);
+      await tester.tap(find.text('Create').last);
       await tester.pumpAndSettle();
 
       expect(groupLabel('Projects'), findsOneWidget);
@@ -70,10 +70,10 @@ void main() {
       await pumpApp(tester);
 
       await openGroupMenu(tester, 'Subgroup');
-      await tester.tap(find.text('Rename Group'));
+      await tester.tap(find.text('Rename group'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField), 'Renamed Subgroup');
-      await tester.tap(find.text('Save Group').last);
+      await tester.tap(find.text('Save').last);
       await tester.pumpAndSettle();
 
       expect(groupLabel('Renamed Subgroup'), findsOneWidget);
