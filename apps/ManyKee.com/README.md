@@ -55,9 +55,7 @@ verification script checks those conditions using a local static server.
   against their licences and provenance.
 
 Building requires Flutter and `wasm-pack`. ManyUI is fetched by `flutter pub
-get` from its pinned git revision (see the root `pubspec.yaml`). For now it
-comes from the ManyMath Gitea over SSH, so you need an SSH key with read access
-to it.
+get` from its pinned git revision (see the root `pubspec.yaml`).
 
 ## Screenshots
 
