@@ -36,13 +36,23 @@ required_files=(
   index.html
   404.html
   assets/site.css
-  assets/brand/fonts/inter/OFL.txt
-  assets/brand/fonts/inter/PROVENANCE.json
+  assets/brand/fonts/manrope/OFL.txt
+  assets/brand/fonts/manrope/PROVENANCE.json
+  assets/brand/fonts/manrope/manrope-var.woff2
   assets/brand/fonts/jetbrains-mono/OFL.txt
   assets/brand/fonts/jetbrains-mono/PROVENANCE.json
   assets/brand/marks/manykee.svg
   assets/brand/og.png
-  assets/hero.png
+  assets/shots/desktop-light.png
+  assets/shots/desktop-dark.png
+  assets/shots/desktop-2-light.png
+  assets/shots/desktop-2-dark.png
+  assets/shots/phone-light.png
+  assets/shots/phone-dark.png
+  assets/shots/phone-2-light.png
+  assets/shots/phone-2-dark.png
+  assets/shots/web-light.png
+  assets/shots/web-dark.png
   web/index.html
   web/flutter_bootstrap.js
   web/main.dart.js
@@ -57,26 +67,16 @@ for relative_path in "${required_files[@]}"; do
   }
 done
 
-# Verify the distributed license and existing font bytes against provenance.
-python3 - "$dist_dir/assets/brand/fonts" <<'PYFONT'
-from pathlib import Path
-import hashlib
-import json
-import sys
-root = Path(sys.argv[1])
-for family in ('inter', 'jetbrains-mono'):
-    directory = root / family
-    provenance = json.loads((directory / 'PROVENANCE.json').read_text())
-    if hashlib.sha256((directory / 'OFL.txt').read_bytes()).hexdigest() != provenance['license']['sha256']:
-        raise SystemExit(f'{family} license drift')
-    fonts = {name: digest for name, digest in provenance['source_font_files_sha256'].items() if name.endswith('.woff2')}
-    if len(fonts) != 2:
-        raise SystemExit(f'{family} must declare both installed WOFF2 fonts')
-    for name, digest in fonts.items():
-        if hashlib.sha256((directory / name).read_bytes()).hexdigest() != digest:
-            raise SystemExit(f'{family}/{name} font drift')
-print('Verified font license digests and all four installed WOFF2 files')
-PYFONT
+# Verify the distributed licences and font bytes against their provenance.
+python3 "$script_dir/verify_font_notices.py" "$dist_dir/assets/brand/fonts" manrope jetbrains-mono
+
+# The showcase markup must match showcase.json and the shots, and the dist
+# must carry the page as the site has it.
+python3 "$site_app_dir/tool/showcase.py" "$site_app_dir/site" --check
+cmp -s "$site_app_dir/site/index.html" "$dist_dir/index.html" || {
+  echo "distribution index.html differs from site/index.html; reassemble the dist" >&2
+  exit 1
+}
 
 grep -Fq '<meta name="robots" content="noindex">' "$dist_dir/404.html" || {
   echo "distribution 404 page must be excluded from indexing" >&2
@@ -132,7 +132,7 @@ curl --fail --silent --show-error "http://127.0.0.1:$port/assets/site.css" \
   --output "$download_dir/styles.css"
 curl --fail --silent --show-error "http://127.0.0.1:$port/assets/brand/marks/manykee.svg" \
   --output "$download_dir/manykee-mark.svg"
-curl --fail --silent --show-error "http://127.0.0.1:$port/assets/hero.png" \
+curl --fail --silent --show-error "http://127.0.0.1:$port/assets/shots/desktop-light.png" \
   --output "$download_dir/manykee-vault.png"
 curl --fail --silent --show-error "http://127.0.0.1:$port/web/main.dart.js" \
   --output "$download_dir/main.dart.js"
@@ -154,7 +154,7 @@ if ! grep -Fq '<svg' "$download_dir/manykee-mark.svg"; then
 fi
 preview_magic="$(od -An -tx1 -N8 "$download_dir/manykee-vault.png" | tr -d '[:space:]')"
 if [[ "$preview_magic" != "89504e470d0a1a0a" ]]; then
-  echo "served assets/hero.png is not a valid PNG image" >&2
+  echo "served assets/shots/desktop-light.png is not a valid PNG image" >&2
   exit 1
 fi
 if grep -Eiq '<!doctype html|<html' "$download_dir/main.dart.js"; then

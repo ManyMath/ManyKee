@@ -3,21 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ManyKee | KeePass vault editor</title>
-  <meta name="description" content="Open, edit, and save KeePass KDBX vaults with ManyKee. Your browser processes the files on your device.">
-  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f6f4">
-  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101512">
+  <title>ManyKee | KeePass client for shared vaults</title>
+  <meta name="description" content="ManyKee is a KeePass client for shared vaults. Open and edit KeePass and KeePassXC vaults on the web, desktop and mobile.">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#090b0a">
   <link rel="canonical" href="https://manykee.com/">
   <meta property="og:title" content="ManyKee">
-  <meta property="og:description" content="Open, edit, and save KeePass KDBX vaults with ManyKee. Your browser processes the files on your device.">
+  <meta property="og:description" content="ManyKee is a KeePass client for shared vaults. Open and edit KeePass and KeePassXC vaults on the web, desktop and mobile.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://manykee.com/">
   <meta property="og:image" content="https://manykee.com/assets/brand/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="/assets/brand/marks/manykee.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="/assets/brand/raster/favicon-32.png">
-  <link rel="preload" href="/assets/brand/fonts/latinmodern/lmroman10-regular.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/assets/brand/fonts/inter/inter-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/brand/fonts/manrope/manrope-var.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/brand/tokens/manymath-brand.css">
   <link rel="stylesheet" href="/assets/brand/tokens/fonts.css">
   <link rel="stylesheet" href="/assets/brand/tokens/fallbacks.css">
@@ -28,9 +27,10 @@
   <header class="site-header">
     <a class="brand" href="/" aria-label="ManyKee home"><img src="/assets/brand/marks/manykee.svg" alt="" width="30" height="30"><span>ManyKee</span></a>
     <nav aria-label="Primary">
-      <a href="#capabilities">Capabilities</a>
-      <a href="#family">Products</a>
-      <a class="cta" href="/web/">Open ManyKee</a>
+      <!-- github -->
+      <a class="github" href="https://github.com/ManyMath/ManyKee"><svg class="github-mark" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg><span>Star on GitHub</span></a>
+      <!-- /github -->
+      <a class="cta" href="/web/">Open<span class="cta-more"> ManyKee</span></a>
     </nav>
   </header>
 
@@ -38,80 +38,185 @@
     <section class="hero wrap" aria-labelledby="hero-title">
       <div class="hero-grid">
         <div>
-          <p class="eyebrow">KeePass vault editor</p>
-          <h1 id="hero-title">Open your KeePass vault in the browser.</h1>
-          <p class="summary">View and edit your passwords in a standard KeePass vault. Files are processed on your device, with no account required.</p>
+          <h1 id="hero-title">A KeePass client for shared vaults.</h1>
+          <p class="summary">Works with KeePass and KeePassXC, and merges vaults safely.</p>
           <div class="hero-actions">
-            <a class="button button-primary" href="/web/">Open ManyKee <span aria-hidden="true">→</span></a>
+            <a class="button button-primary" href="/web/">Open ManyKee</a>
             <a class="button button-quiet" href="#family">Explore our tools</a>
           </div>
         </div>
-        <figure class="app-frame" aria-label="ManyKee preview">
-          <div class="titlebar" aria-hidden="true"><i></i><i></i><i></i><span>manykee - personal.kdbx</span></div>
-          <!-- Add <source media="(prefers-color-scheme: dark)"> when dark-theme screenshots are available (BRAND.md section 4). -->
-          <img src="/assets/hero.png" alt="KeePass groups, entries, and entry details in ManyKee" width="1440" height="900" fetchpriority="high">
+        <!-- showcase:hero -->
+        <figure class="showcase" aria-label="ManyKee on desktop and phone">
+          <a class="shot shot-desktop" href="/assets/shots/desktop-light.png" title="Enlarge">
+            <picture>
+              <source srcset="/assets/shots/desktop-dark.png" media="(prefers-color-scheme: dark)">
+              <img src="/assets/shots/desktop-light.png" alt="The ManyKee desktop app with a vault open: groups on the left, the entries of the Personal group in the middle, and the Home Router entry on the right with its username, hidden password, address, notes and three custom fields" width="2304" height="1440" fetchpriority="high">
+            </picture>
+          </a>
+          <a class="shot shot-phone phone" href="/assets/shots/phone-light.png" title="Enlarge">
+            <picture>
+              <source srcset="/assets/shots/phone-dark.png" media="(prefers-color-scheme: dark)">
+              <img src="/assets/shots/phone-light.png" alt="ManyKee on a phone showing the Email entry: username, hidden password, address, notes and a six-digit one-time code with the seconds until it refreshes" width="780" height="1688" loading="lazy">
+            </picture>
+          </a>
         </figure>
+        <script src="/assets/showcase.js" defer></script>
+        <!-- /showcase:hero -->
       </div>
     </section>
 
-    <section class="band" id="capabilities" aria-labelledby="cap-title">
+    <section class="band" id="platforms" aria-labelledby="platforms-title">
       <div class="wrap">
-        <p class="eyebrow">Capabilities</p>
-        <h2 id="cap-title">Work with standard KeePass files</h2>
+        <h2 id="platforms-title">On desktop, phone and web</h2>
+        <p class="lede">Runs on Android, iOS, Linux, macOS, Windows and the web.</p>
+        <!-- showcase:platforms -->
+        <div class="platforms">
+          <figure class="platform platform-desktop">
+            <a class="shot frame" href="/assets/shots/desktop-2-light.png" title="Enlarge">
+              <picture>
+                <source srcset="/assets/shots/desktop-2-dark.png" media="(prefers-color-scheme: dark)">
+                <img src="/assets/shots/desktop-2-light.png" alt="The ManyKee desktop app with the Banking group open and its Tax Portal entry on the right: username, hidden password, address, a note, an expiry date and two attached text files" width="2304" height="1440" loading="lazy">
+              </picture>
+            </a>
+            <figcaption><strong>Desktop app.</strong> Notes, expiry dates and attachments.</figcaption>
+          </figure>
+          <figure class="platform platform-phone">
+            <a class="shot phone" href="/assets/shots/phone-2-light.png" title="Enlarge">
+              <picture>
+                <source srcset="/assets/shots/phone-2-dark.png" media="(prefers-color-scheme: dark)">
+                <img src="/assets/shots/phone-2-light.png" alt="ManyKee on a phone listing the ten entries of the Personal group, with a search field above them" width="780" height="1688" loading="lazy">
+              </picture>
+            </a>
+            <figcaption><strong>Phone.</strong> Search a group&#x27;s entries.</figcaption>
+          </figure>
+          <figure class="platform platform-web">
+            <a class="shot browser" href="/assets/shots/web-light.png" title="Enlarge">
+              <span class="browser-bar"><span>manykee.com/web/</span></span>
+              <picture>
+                <source srcset="/assets/shots/web-dark.png" media="(prefers-color-scheme: dark)">
+                <img src="/assets/shots/web-light.png" alt="ManyKee in a browser with a search for portal: four results from three groups, and the Juniper Dental entry from Work, Client Portals open on the right" width="2304" height="1440" loading="lazy">
+              </picture>
+            </a>
+            <figcaption><strong>In the browser.</strong> Search finds entries in every group.</figcaption>
+          </figure>
+        </div>
+        <!-- /showcase:platforms -->
+      </div>
+    </section>
+
+    <section class="band" id="compat" aria-labelledby="compat-title">
+      <div class="wrap">
+        <h2 id="compat-title">Works with KeePass and KeePassXC</h2>
+        <p class="lede">ManyKee reads and writes the same .kdbx files. Not affiliated with KeePass or KeePassXC.</p>
         <div class="cols">
-          <div class="col"><h3>KDBX compatible</h3><p>Read and write KDBX 4 vaults that you can also open in KeePass and KeePassXC.</p></div>
-          <div class="col"><h3>Local by default</h3><p>Your browser opens and edits the vault on your device.</p></div>
-          <div class="col"><h3>Portable</h3><p>Download the edited vault and use it in another KeePass-compatible app.</p></div>
+          <div class="col"><h3>Everything in your vault</h3><p>Groups, entries, custom fields, attachments, history, expiry dates and the Recycle Bin.</p></div>
+          <div class="col"><h3>Your keys</h3><p>Unlock with a password, a key file, a YubiKey, or any combination.</p></div>
+          <div class="col"><h3>One-time codes</h3><p>Shows and copies the current code for entries set up in KeePassXC.</p></div>
         </div>
       </div>
     </section>
 
-    <section class="dark-band" aria-labelledby="principle-title">
+    <section class="band" id="share" aria-labelledby="share-title">
       <div class="wrap">
-        <p class="eyebrow">KeePass files</p>
-        <h2 id="principle-title">Keep using your KeePass files.</h2>
-        <p>ManyKee works directly with KDBX files. Open an existing vault, make your changes, and save a copy to your device.</p>
+        <h2 id="share-title">Share a vault</h2>
+        <p class="lede">There is no ManyKee account. Share the vault file however you already share files.</p>
+        <div class="cols">
+          <div class="col"><h3>Safe merging</h3><p>Combine two copies of a vault entry by entry. Where both changed the same entry, the newer edit wins and the older one stays in the entry's history.</p></div>
+          <div class="col"><h3>Safe saving</h3><p>Each save goes to a temporary file first, so a failed save leaves your vault untouched.</p></div>
+          <div class="col"><h3>Several vaults</h3><p>Keep personal and shared vaults open side by side.</p></div>
+        </div>
       </div>
     </section>
+
+    <!-- opensource -->
+    <section class="band band-stage" id="opensource" aria-labelledby="opensource-title">
+      <div class="wrap">
+        <h2 id="opensource-title">Open source</h2>
+        <p class="lede">ManyKee and every library it is built from are open source.</p>
+        <p class="oss-repo"><a href="https://github.com/ManyMath/ManyKee">github.com/ManyMath/ManyKee</a></p>
+        <ul class="oss-list">
+          <li>
+            <h3><a href="https://github.com/ManyMath/ManyKee/tree/main/rust/keepassxc">keepassxc</a></h3>
+            <p class="oss-kind">Rust crate</p>
+            <p class="oss-summary">Read, edit, merge and save KeePass .kdbx vaults in Rust, the way KeePassXC does.</p>
+          </li>
+          <li>
+            <h3><a href="https://github.com/ManyMath/ManyKee/tree/main/rust/keepassxc-ffi">keepassxc-ffi</a></h3>
+            <p class="oss-kind">Rust crate</p>
+            <p class="oss-summary">Call the keepassxc crate from any language through a small C interface.</p>
+          </li>
+          <li>
+            <h3><a href="https://github.com/ManyMath/ManyKee/tree/main/rust/keepassxc-wasm">keepassxc-wasm</a></h3>
+            <p class="oss-kind">Rust crate</p>
+            <p class="oss-summary">Run the keepassxc crate in a browser as WebAssembly.</p>
+          </li>
+          <li>
+            <h3><a href="https://pub.dev/packages/keepass">keepass</a></h3>
+            <p class="oss-kind">Dart package</p>
+            <p class="oss-summary">Open and edit .kdbx vaults from Dart through the Rust core.</p>
+            <code>dart pub add keepass</code>
+          </li>
+          <li>
+            <h3><a href="https://pub.dev/packages/keepass_flutter">keepass_flutter</a></h3>
+            <p class="oss-kind">Dart package</p>
+            <p class="oss-summary">Use the keepass package in a Flutter app, with the Rust core built for each platform.</p>
+            <code>dart pub add keepass_flutter</code>
+          </li>
+          <li>
+            <h3><a href="https://pub.dev/packages/keepass_web">keepass_web</a></h3>
+            <p class="oss-kind">Dart package</p>
+            <p class="oss-summary">Open and edit .kdbx vaults in a web app, with the Rust core in a Web Worker.</p>
+            <code>dart pub add keepass_web</code>
+          </li>
+          <li>
+            <h3><a href="https://github.com/ManyMath/ManyKee/tree/main/packages/keepass_ui">keepass_ui</a></h3>
+            <p class="oss-kind">Dart package</p>
+            <p class="oss-summary">Show and edit a vault&#x27;s groups and entries in a Flutter app.</p>
+          </li>
+          <li>
+            <h3><a href="https://github.com/ManyMath/ManyKee/tree/main/packages/keepass_cli">keepass_cli</a></h3>
+            <p class="oss-kind">Repository</p>
+            <p class="oss-summary">List, show, add, edit, move and merge vault entries from a terminal.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+    <!-- /opensource -->
 
     <section class="band" id="family" aria-labelledby="family-title">
       <div class="wrap">
-        <p class="eyebrow">From ManyMath</p>
         <h2 id="family-title">Explore our tools</h2>
-        <div class="eco-grid">
-          <article class="eco-card featured">
-            <img src="/assets/brand/marks/manykee.svg" alt=""><p class="cat">Credentials</p><h3>ManyKee</h3>
-            <p>Open and edit KeePass vaults in your browser.</p>
-            <a href="/web/">Open ManyKee <span aria-hidden="true">→</span></a>
-          </article>
-          <article class="eco-card">
-            <img src="/assets/brand/marks/manymath.svg" alt=""><p class="cat">Mathematics</p><h3>ManyMath</h3>
-            <p>Write LaTeX and preview the typeset document on your device.</p>
-            <a href="https://manymath.com/">Visit ManyMath <span aria-hidden="true">↗</span></a>
-          </article>
-          <article class="eco-card">
-            <img src="/assets/brand/marks/manymatrix.svg" alt=""><p class="cat">Communication</p><h3>ManyMatrix</h3>
-            <p>A Matrix client for rooms, direct messages, and threads.</p>
-            <a href="https://manymatrix.com/">Visit ManyMatrix <span aria-hidden="true">↗</span></a>
-          </article>
-          <article class="eco-card">
-            <img src="/assets/brand/marks/manytype.svg" alt=""><p class="cat">Knowledge</p><h3>ManyType</h3>
-            <p>Organize pages with types, properties, and links, stored on your device.</p>
-            <a href="https://manytype.com/">Visit ManyType <span aria-hidden="true">↗</span></a>
-          </article>
-          <article class="eco-card">
-            <img src="/assets/brand/marks/manytier.svg" alt=""><p class="cat">Networking</p><h3>ManyTier</h3>
-            <p>Manage ZeroTier-compatible networks, peers, and controllers.</p>
-            <a href="https://manytier.com/">Visit ManyTier <span aria-hidden="true">↗</span></a>
-          </article>
-        </div>
+        <!-- family -->
+        <ul class="eco-list">
+          <li>
+            <img src="/assets/brand/marks/manymath.svg" alt="" width="28" height="28">
+            <h3><a href="https://manymath.com/">ManyMath</a></h3>
+            <p>A LaTeX editor with a live preview.</p>
+          </li>
+          <li>
+            <img src="/assets/brand/marks/manymatrix.svg" alt="" width="28" height="28">
+            <h3><a href="https://manymatrix.com/">ManyMatrix</a></h3>
+            <p>A multi-account Matrix client.</p>
+          </li>
+          <li>
+            <img src="/assets/brand/marks/manytype.svg" alt="" width="28" height="28">
+            <h3><a href="https://manytype.com/">ManyType</a></h3>
+            <p>An Anytype-compatible server and multi-account client.</p>
+          </li>
+          <li>
+            <img src="/assets/brand/marks/manytier.svg" alt="" width="28" height="28">
+            <h3><a href="https://manytier.com/">ManyTier</a></h3>
+            <p>A ZeroTier client and controller.</p>
+          </li>
+        </ul>
+        <!-- /family -->
       </div>
     </section>
   </main>
 
   <footer>
     <div class="wrap foot">
-      <span>ManyKee by ManyMath LLC</span>
+      <span>ManyKee by <a href="https://manymath.com/about/">ManyMath LLC</a></span>
       <img src="/assets/brand/marks/family-lockup.svg" alt="ManyMath product family">
     </div>
   </footer>

@@ -1,0 +1,53 @@
+{
+  "repo": "https://github.com/ManyMath/ManyKee",
+  "libraries": [
+    {
+      "name": "keepassxc",
+      "kind": "crate",
+      "url": "https://github.com/ManyMath/ManyKee/tree/main/rust/keepassxc",
+      "summary": "Read, edit, merge and save KeePass .kdbx vaults in Rust, the way KeePassXC does."
+    },
+    {
+      "name": "keepassxc-ffi",
+      "kind": "crate",
+      "url": "https://github.com/ManyMath/ManyKee/tree/main/rust/keepassxc-ffi",
+      "summary": "Call the keepassxc crate from any language through a small C interface."
+    },
+    {
+      "name": "keepassxc-wasm",
+      "kind": "crate",
+      "url": "https://github.com/ManyMath/ManyKee/tree/main/rust/keepassxc-wasm",
+      "summary": "Run the keepassxc crate in a browser as WebAssembly."
+    },
+    {
+      "name": "keepass",
+      "kind": "dart",
+      "url": "https://pub.dev/packages/keepass",
+      "summary": "Open and edit .kdbx vaults from Dart through the Rust core."
+    },
+    {
+      "name": "keepass_flutter",
+      "kind": "dart",
+      "url": "https://pub.dev/packages/keepass_flutter",
+      "summary": "Use the keepass package in a Flutter app, with the Rust core built for each platform."
+    },
+    {
+      "name": "keepass_web",
+      "kind": "dart",
+      "url": "https://pub.dev/packages/keepass_web",
+      "summary": "Open and edit .kdbx vaults in a web app, with the Rust core in a Web Worker."
+    },
+    {
+      "name": "keepass_ui",
+      "kind": "dart",
+      "url": "https://github.com/ManyMath/ManyKee/tree/main/packages/keepass_ui",
+      "summary": "Show and edit a vault's groups and entries in a Flutter app."
+    },
+    {
+      "name": "keepass_cli",
+      "kind": "repo",
+      "url": "https://github.com/ManyMath/ManyKee/tree/main/packages/keepass_cli",
+      "summary": "List, show, add, edit, move and merge vault entries from a terminal."
+    }
+  ]
+}

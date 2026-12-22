@@ -1,0 +1,37 @@
+{
+  "product": "ManyKee",
+  "hero": {
+    "desktop": {
+      "shot": "desktop",
+      "alt": "The ManyKee desktop app with a vault open: groups on the left, the entries of the Personal group in the middle, and the Home Router entry on the right with its username, hidden password, address, notes and three custom fields"
+    },
+    "phone": {
+      "shot": "phone",
+      "alt": "ManyKee on a phone showing the Email entry: username, hidden password, address, notes and a six-digit one-time code with the seconds until it refreshes"
+    }
+  },
+  "platforms": [
+    {
+      "platform": "web",
+      "shot": "web",
+      "url": "manykee.com/web/",
+      "title": "In the browser",
+      "caption": "Search finds entries in every group.",
+      "alt": "ManyKee in a browser with a search for portal: four results from three groups, and the Juniper Dental entry from Work, Client Portals open on the right"
+    },
+    {
+      "platform": "desktop",
+      "shot": "desktop-2",
+      "title": "Desktop app",
+      "caption": "Notes, expiry dates and attachments.",
+      "alt": "The ManyKee desktop app with the Banking group open and its Tax Portal entry on the right: username, hidden password, address, a note, an expiry date and two attached text files"
+    },
+    {
+      "platform": "phone",
+      "shot": "phone-2",
+      "title": "Phone",
+      "caption": "Search a group's entries.",
+      "alt": "ManyKee on a phone listing the ten entries of the Personal group, with a search field above them"
+    }
+  ]
+}

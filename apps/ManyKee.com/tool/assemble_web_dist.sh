@@ -20,7 +20,16 @@ required_site_assets=(
   assets/site.css
   assets/brand/marks/manykee.svg
   assets/brand/og.png
-  assets/hero.png
+  assets/shots/desktop-light.png
+  assets/shots/desktop-dark.png
+  assets/shots/desktop-2-light.png
+  assets/shots/desktop-2-dark.png
+  assets/shots/phone-light.png
+  assets/shots/phone-dark.png
+  assets/shots/phone-2-light.png
+  assets/shots/phone-2-dark.png
+  assets/shots/web-light.png
+  assets/shots/web-dark.png
 )
 for relative_path in "${required_site_assets[@]}"; do
   test -s "$site_dir/$relative_path" || {
@@ -67,6 +76,8 @@ fi
 rm -rf "$staging_dir"
 mkdir -p "$staging_dir/web"
 cp -R "$site_dir/." "$staging_dir/"
+# showcase.json only feeds tool/showcase.py; the page already has its markup.
+rm -f "$staging_dir/showcase.json"
 cp -R "$flutter_dir/." "$staging_dir/web/"
 
 rm -rf "$dist_dir"
